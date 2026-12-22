@@ -90,3 +90,13 @@ non-raw Python string turns it into a TAB — this happened twice during one ses
 2. Deterministic check → script. Fixed list/table → rule data or reference. Example/prompt/specimen → reference.
 3. Leave a one-line pointer plus the hard gate inline.
 4. Re-check both budgets after the edit. If the prefix crossed ~250 or the total crossed ~800, extract before committing.
+
+## Files kept in both repositories
+
+`stat-shared-references/scripts/tex_theorems.py` and `tests/test_tex_theorems.py` are byte-identical in
+stat-theory-skills and stat-writing-skills, because both install into one folder and the scripts of both read
+theorem declarations, restatable statements, proof titles and printed numbers through it. After an edit: put the
+new hash into the test, copy both files to the other repository, and run both test suites.
+`tests/test_no_personal_paths.py` is kept in both as well: no file may name a folder of one person's computer.
+`tests/test_documents.py` too, each repository with its own `tests/other_repository.txt`: when a document starts or
+stops naming a file of the other repository, the test says which line to change.

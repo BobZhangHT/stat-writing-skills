@@ -69,7 +69,9 @@ Notice that all of these:
 
 ## Application Paper Structure
 
-### Default Section Layout (8 sections, ~25-35 pages)
+### Default Section Layout
+
+The page counts are planning estimates; the venue's limit is in the Submission Facts table of `stat-venue-checklists.md`.
 
 ```
 1. Introduction (2-3 pages)

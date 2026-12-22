@@ -122,6 +122,42 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(prof(short)["commentary_sentences_median"], 2.0)   # 1 and 3
 
 
+class DeclarationTest(unittest.TestCase):
+    """The profile does not depend on how the paper declares its theorems."""
+    DECL = "\\newtheorem{theorem}{Theorem}"
+
+    def same(self, declaration, begin="\\begin{theorem}", end="\\end{theorem}"):
+        self.assertIn(self.DECL, PAPER)
+        text = PAPER.replace(self.DECL, declaration).replace("\\begin{theorem}", begin).replace("\\end{theorem}", end)
+        a, b = prof(PAPER), prof(text)
+        self.assertEqual({k: (a[k], b[k]) for k in a if a[k] != b[k]}, {})
+
+    def test_ways_to_declare(self):
+        self.same("\\newtheorem{theorem}{\\textbf{Theorem}}[section]")
+        self.same("\\newtheorem{theorem}{\\protect\\theoremname}")
+        self.same("\\newtheorem*{result*}{Main Theorem}", "\\begin{result*}", "\\end{result*}")
+        self.same("\\declaretheorem[style=plain, name=Theorem]{zz}", "\\begin{zz}", "\\end{zz}")
+        self.same("\\newtheorem{inner}{Theorem}\\newenvironment{boxed}{\\begin{mdframed}\\begin{inner}}"
+                  "{\\end{inner}\\end{mdframed}}", "\\begin{boxed}", "\\end{boxed}")
+
+    def test_restatable(self):
+        self.same(self.DECL, "\\begin{restatable}{theorem}{again}", "\\end{restatable}")
+
+    def test_a_statement_of_unknown_kind_is_not_prose(self):
+        text = PAPER.replace(self.DECL, self.DECL + "\\newtheorem{obs}{Observation}")
+        obs = text.replace("\\section{Discussion}", "\\begin{obs}\nMany words that belong to a statement.\n\\end{obs}\n"
+                                                    "\\section{Discussion}")
+        self.assertEqual(prof(obs)["units_by_kind"]["observation"], 1)
+        self.assertEqual(prof(obs)["main_prose_words"], prof(PAPER)["main_prose_words"])
+
+    def test_own_proof_environment(self):
+        body = "\\begin{myproof}\nA few words that prove it.\n\\end{myproof}\n\\section{Discussion}"
+        text = PAPER.replace(self.DECL, self.DECL + "\\newenvironment{myproof}{\\begin{proof}}{\\end{proof}}")
+        p = prof(text.replace("\\section{Discussion}", body))
+        self.assertEqual((p["main_text_proofs"], p["main_text_proof_words"]), (1, 6))
+        self.assertEqual(p["main_prose_words"], prof(PAPER)["main_prose_words"])
+
+
 class ConnectiveTest(unittest.TestCase):
     DOC = (r"\begin{document}" "\n" r"\section{Setting}" "\n"
            "Moreover, the first paragraph opens on an additive connective and is long enough to count. "
@@ -311,7 +347,8 @@ class BandsTest(unittest.TestCase):
         for p in bands["papers"]:
             self.assertTrue(p["arxiv"] and p["venue"])
         self.assertEqual(set(pm.BANDED) - set(bands["metrics"]), set())
-        self.assertEqual(bands["script_version"], pm.SCRIPT_VERSION)
+        self.assertIn(bands["script_version"], pm.BANDS_VERSIONS)
+        self.assertIn(pm.SCRIPT_VERSION, pm.BANDS_VERSIONS)
         self.assertEqual(set(bands["by_venue"]), {"AoS", "JRSS-B", "JASA", "Biometrika"})
 
     def test_cli_check_mode(self):

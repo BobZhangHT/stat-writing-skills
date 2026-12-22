@@ -52,9 +52,8 @@ unit the checker uses: prose words plus the non-space characters of math divided
 never changes the count. Record each cost as an integer number of sixths of a word, so totals are
 exact. Save the passage to a file and run:
 
-```powershell
-$SR = "$HOME\.claude\skills\stat-shared-references\scripts"   # the installed skills root
-uv run python -I -c "import sys; sys.path.insert(0, sys.argv[1]); import theory_polish_scope as s; print(round(6 * s.cost(open(sys.argv[2], encoding='utf-8-sig').read())))" $SR passage.tex
+```bash
+uv run python -I -c "import sys; sys.path.insert(0, sys.argv[1]); import theory_polish_scope as s; print(round(6 * s.cost(open(sys.argv[2], encoding='utf-8-sig').read())))" "$HOME/.claude/skills/stat-shared-references/scripts" passage.tex
 ```
 
 Match passages before and after by identity, not by position. A removed passage counts zero after, an
@@ -64,20 +63,21 @@ by 6 only to display a total.
 ## Running the check
 
 Pass the supplement mode of Step 0 to both scripts: their defaults differ (`latex_audit.py` defaults to
-`none`, which lets the supplement borrow the main bibliography). Add `--register PROOF_ARCHITECTURE.md`
+`none`, which lets the supplement borrow the main bibliography). Two files that import each other's
+labels (`\externaldocument`, `xr` package) stay `separate-self-contained`; the checker reads them as one label
+space (`labels_imported`), and the keys of the map may still carry `main:` and `supplement:`. Add `--register PROOF_ARCHITECTURE.md`
 only when that file exists, and `--lock <path to cited_results.lock.md>` only when it exists; the map's
 `by: citation` replacements need it. The checker rejects a path that does not exist.
+Where `uv` is missing or refuses the command, write `python3` for `uv run python`. The file names are those that
+`/stat-paper-write` gives; use the paper's own.
 
-```powershell
-$SR = "$HOME\.claude\skills\stat-shared-references\scripts"   # the installed skills root
-$B = "polish_backup/<stamp>"
-# separate supplement (or a linked appendix compiled as its own file: $MODE = "linked-appendix")
-$MODE = "separate-self-contained"
-uv run python "$SR\theory_polish_check.py" --supplement-mode $MODE --before-main $B/main.tex --after-main main.tex --before-supplement $B/supplement.tex --after-supplement supplement.tex --map POLISH_MAP.json --main-aux main.aux --supplement-aux supplement.aux --before-main-aux $B/main.aux --before-supplement-aux $B/supplement.aux
-uv run python "$SR\latex_audit.py" --main main.tex --supplement supplement.tex --supplement-mode $MODE
+```bash
+# separate supplement (a linked appendix compiled as its own file: linked-appendix in both lines)
+uv run python "$HOME/.claude/skills/stat-shared-references/scripts/theory_polish_check.py" --supplement-mode separate-self-contained --before-main "polish_backup/<stamp>/main.tex" --after-main main.tex --before-supplement "polish_backup/<stamp>/supplement/supplement_main.tex" --after-supplement supplement/supplement_main.tex --map POLISH_MAP.json --main-aux main.aux --supplement-aux supplement/supplement_main.aux --before-main-aux "polish_backup/<stamp>/main.aux" --before-supplement-aux "polish_backup/<stamp>/supplement/supplement_main.aux"
+uv run python "$HOME/.claude/skills/stat-shared-references/scripts/latex_audit.py" --main main.tex --supplement supplement/supplement_main.tex --supplement-mode separate-self-contained
 # linked appendix included in main.tex by \input: index it once, through the main file
-uv run python "$SR\theory_polish_check.py" --before-main $B/main.tex --after-main main.tex --map POLISH_MAP.json --main-aux main.aux --before-main-aux $B/main.aux
-uv run python "$SR\latex_audit.py" --main main.tex
+uv run python "$HOME/.claude/skills/stat-shared-references/scripts/theory_polish_check.py" --before-main "polish_backup/<stamp>/main.tex" --after-main main.tex --map POLISH_MAP.json --main-aux main.aux --before-main-aux "polish_backup/<stamp>/main.aux"
+uv run python "$HOME/.claude/skills/stat-shared-references/scripts/latex_audit.py" --main main.tex
 ```
 
 `latex_audit.py` reports undefined references and citations. Pass a supplement `.aux` only for a
@@ -99,6 +99,7 @@ supplement compiled as its own file.
   existing admissible lock row, or keep the unit and report the citation candidate.
 - `fold_invalid`, `unrestated_invalid` (FAIL): restore the result, or correct the proof or the map.
   `fold_unverified`, `unrestated_unverified`: settle the named use in the preservation review.
+- `source_not_read`: load the file with `\input{...}`, or read and compare by hand what stands there.
 - `proof_title_unresolved`, `baseline_proof_uncertain`: compile, pass the `.aux` of that side, and
   give the proof an exact title with the result's type, its compiled number and its document
   ("Proof of Proposition 2 of the main paper", "Proof of Lemma S.3"). An attribution you cannot settle

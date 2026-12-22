@@ -1,6 +1,6 @@
 ---
 name: stat-paper-writing
-description: "Full statistics paper writing pipeline. Supports theory, methodology, and application paper types. Orchestrates stat-paper-plan → paper-figure → stat-paper-write → paper-compile → auto-paper-improvement-loop with optional Codex MCP external review. Produces a polished statistics, applied statistics, or ML theory paper. Use when user says \"统计论文全流程\", \"stat paper pipeline\", \"statistics paper writing\", \"统计应用论文全流程\", \"application paper pipeline\", \"write stat paper pipeline\", or wants the complete statistics paper workflow for AoS, JASA T&M, JASA ACS, AOAS, JRSS-B, Biometrika, Bernoulli, EJS, Statistica Sinica, Biostatistics, JCGS, COLT, or ALT."
+description: "Full statistics paper writing pipeline. Supports theory, methodology, and application paper types. Orchestrates stat-paper-plan, figure generation, stat-paper-write, compilation, and two rounds of review and revision with optional Codex MCP external review. Produces a polished statistics, applied statistics, or ML theory paper. Use when user says \"统计论文全流程\", \"stat paper pipeline\", \"statistics paper writing\", \"统计应用论文全流程\", \"application paper pipeline\", \"write stat paper pipeline\", or wants the complete statistics paper workflow for AoS, JASA T&M, JASA ACS, AOAS, JRSS-B, Biometrika, Bernoulli, EJS, Statistica Sinica, Biostatistics, JCGS, COLT, or ALT."
 argument-hint: [narrative-report-path-or-topic]
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Agent, Skill, mcp__codex__codex, mcp__codex__codex-reply
 ---
@@ -11,11 +11,11 @@ Orchestrate a complete statistics, applied statistics, or ML theory paper writin
 
 ## Overview
 
-This skill chains sub-skills into a single automated pipeline:
+This skill runs a single pipeline. Phases 1 and 3 call another skill; the instructions for the others are below.
 
 ```
-/stat-paper-plan → /paper-figure → /stat-paper-write → /paper-compile → /auto-paper-improvement-loop
-    (outline)        (plots)         (LaTeX)              (build PDF)       (review & polish ×2)
+/stat-paper-plan → figures → /stat-paper-write → compile → review and revise ×2
+    (Phase 1)     (Phase 2)      (Phase 3)       (Phase 4)      (Phase 5)
 ```
 
 Each phase builds on the previous one's output. The final deliverable is a polished `paper/` directory with LaTeX source, supplement, and compiled PDF.
@@ -122,17 +122,12 @@ Shall I proceed with figure generation?
 
 ### Phase 2: Figure Generation
 
-Invoke `/paper-figure` to generate data-driven plots and tables:
+Write and run one script per figure, following `../stat-shared-references/stat-figure-design.md`:
 
-```
-/paper-figure "PAPER_PLAN.md"
-```
-
-**What this does:**
 - Read figure plan from PAPER_PLAN.md
 - Generate matplotlib/seaborn/ggplot plots:
   - **For theory/methodology papers**:
-    - Convergence rate verification (log-log plots)
+    - Rate check, when a simulation is to support a rate
     - Method comparison (box plots, tables)
     - Coverage probability plots
     - Power curves
@@ -148,7 +143,7 @@ Invoke `/paper-figure` to generate data-driven plots and tables:
 - Create `figures/latex_includes.tex` (and `latex_includes_eda.tex` for application papers)
 
 **Statistics-specific figure requirements:**
-- Log-log plots for rate verification must include theoretical rate line
+- A rate check plots the error against the rate itself, in the form for its kind of claim (`../stat-shared-references/rate-verification-designs.md`), with the claimed slope or the tolerance drawn in
 - Simulation tables must include standard errors
 - Confidence interval coverage plots should include nominal level line
 - Box plots or violin plots for distribution comparison across methods
@@ -233,17 +228,15 @@ Shall I proceed with compilation?
 
 ### Phase 4: Compilation
 
-Invoke `/paper-compile` to build the PDF:
+In `paper/`, compile the main paper, and the supplement when SUPPLEMENT_MODE makes it a separate file:
 
-```
-/paper-compile "paper/"
+```bash
+latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+latexmk -cd -pdf -interaction=nonstopmode -halt-on-error supplement/supplement_main.tex
 ```
 
-**What this does:**
-- `latexmk -pdf` with multi-pass compilation
-- Auto-fix common errors
-- Compile the main paper and the supplement as SUPPLEMENT_MODE requires
-- Post-compilation checks: undefined refs, page count
+- On an error, fix the source at the reported line and compile again.
+- Then run the audit command of `../stat-shared-references/stat-latex-audit.md`. It checks references, citations, figures and both logs, and measures page count, type size, line spacing, paper and margins in the PDF for JASA, the one venue with a profile. Check by hand what its report lists under "Not checked".
 
 **Output:** `paper/main.pdf`, plus `paper/supplement/supplement_main.pdf` when the supplement is its own file
 
@@ -255,11 +248,12 @@ Compilation complete:
 - Supplement: SUCCESS ([Y] pages)
 - Undefined references: [N]
 - Undefined citations: [N]
+- Not checked by the audit: [items; checked by hand or still open]
 
 Shall I proceed with the improvement loop?
 ```
 
-### Phase 5: Auto Improvement Loop with Codex External Dialogue
+### Phase 5: Review and Revision with Codex External Dialogue
 
 The improvement loop combines internal Claude review (every round, fast structural fixes) with external Codex MCP dialogue (final round, senior-statistician depth at GPT-6.3-Astra medium).
 
@@ -329,11 +323,7 @@ After receiving the review, save the threadId and use `mcp__codex__codex-reply` 
 
 **Backward-compatible fallback:**
 
-If Codex MCP is unavailable, the loop falls back to `/auto-paper-improvement-loop "paper/"` with Claude subagent reviews for both rounds.
-
-```
-/auto-paper-improvement-loop "paper/"
-```
+If Codex MCP is unavailable, both rounds use a Claude subagent that receives only the compiled draft and the review focus below. State in the final report that no reviewer from another model family has read the paper.
 
 **Statistics-specific review focus (passed to reviewer):**
 

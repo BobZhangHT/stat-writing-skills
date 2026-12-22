@@ -23,8 +23,8 @@ Generate a structured outline for a statistics, applied statistics, or ML theory
   - `methodology` — main contribution is a new method with theory + empirics
   - `application` — main contribution is solving a real scientific problem; data and findings drive the paper
   - `auto` — infer from the input narrative and target venue
-- **MAX_PAGES** — Venue-dependent working norm. AOS: about 25 pages in standard journal style before overflow moves to supplement. BERNOULLI / EJS: no hard limit encoded here; size to contribution. AOAS: most published papers will not exceed 20 pages in standard journal style. JASA T&M / JASA ACS: **35 double-spaced pages** as the operative limit, roughly 26-27 lines per page; verify counting boundary at submission time. JRSSB: 25-35. BIOMETRIKA: regular and synthesis papers are normally fewer than 20 pages; Miscellanea max 8 pages. BIOSTATISTICS: no fixed page rule encoded here; follow recent issues and use supplement aggressively. STATMED: 15-25. JCGS: 20-30. COLT: 30 main-body pages. ALT: 20-25 main-body pages. COLT/ALT: appendix unlimited.
-- **Caveat**: these are skill defaults reflecting working norms at the dates the venue entries in `stat-venue-checklists.md` were last checked. Always re-check the current journal author guidelines before submission.
+- **MAX_PAGES** — The venue's length in the Submission Facts table of `../stat-shared-references/stat-venue-checklists.md`; read what it counts and whether it is a rule or advice. Where the table has no number, take the length of three recent papers in the venue.
+- **Caveat**: the table carries the date of each check. Read the venue's live page again before submission.
 
 ## Inputs
 
@@ -87,7 +87,7 @@ Build a **Theorems-Evidence Matrix**:
 | Result | Statement (informal) | Assumptions | Verified by | Status |
 |--------|---------------------|-------------|-------------|--------|
 | Thm 1 (Upper bound) | Rate n^{-2s/(2s+d)} for estimator | (A1)-(A3) | Sim 1, Fig 2 | Proved |
-| Thm 2 (Lower bound) | Minimax lower bound matches | Model only | N/A (information-theoretic) | Proved |
+| Thm 2 (Lower bound) | Minimax lower bound matches | Construction inside (A1)-(A3), same loss | N/A (information-theoretic) | Proved |
 | Thm 3 (CLT) | Asymptotic normality | (A1)-(A4) | Sim 2 (coverage) | Proved |
 | Prop 1 (Computation) | O(n log n) algorithm | — | Sim 3 (timing) | Proved |
 ```
@@ -129,7 +129,7 @@ These matrices ensure that the application paper's structure flows from data →
 
 Before committing to a structure, read `../stat-shared-references/stat-writing-principles.md` for the narrative arc.
 
-**IMPORTANT**: Section count is flexible (5-9 sections). Choose what fits the content.
+**IMPORTANT**: Section count is flexible (5-9 sections). Choose what fits the content. The page counts below are planning estimates of these skills, not limits of a venue; MAX_PAGES caps the total.
 
 **Theory paper (main contribution is theorems/bounds):**
 ```
@@ -220,15 +220,15 @@ Use the alternative when validation is itself a major contribution (e.g., demons
 
 Read `../stat-shared-references/stat-application-writing.md` before locking in the application paper structure.
 
-**COLT/ALT theory paper:**
+**COLT/ALT theory paper** (12 pages before the appendix: the limit at COLT; at ALT, which sets none, a planning budget, because reviewers need not read further):
 ```
-1. Introduction (2-3 pages)
-2. Problem Setup and Preliminaries (2-3 pages)
-3. Main Results (4-6 pages)
-4. Proof Techniques / Analysis (3-5 pages)
-   — more proof detail in main body since page limit is generous
-5. Experiments (2-3 pages, optional for COLT)
-6. Discussion and Open Problems (1-2 pages)
+1. Introduction (2 pages)
+2. Problem Setup and Preliminaries (1-2 pages)
+3. Main Results (3-4 pages)
+4. Proof Techniques / Analysis (2-3 pages)
+   — enough of the argument for a reviewer who does not open the appendix
+5. Experiments (at most 1 page, optional)
+6. Discussion and Open Problems (at most 1 page)
 — Appendix: complete proofs
 ```
 
@@ -244,7 +244,7 @@ For each section, specify:
 - **Approach**: [proof technique or method, in one sentence]
 - **Verification**: [simulation or data confirmation]
 - **Implication**: [what this enables]
-- **Estimated length**: within the target venue's cap (JASA at most 200 words; Biometrika about 110-140; see `stat-venue-checklists.md`)
+- **Estimated length**: within the venue's limit (Submission Facts in `stat-venue-checklists.md`); Biometrika abstracts run 110-140 words
 - **Self-contained check**: understandable without the paper?
 
 ### §1 Introduction
@@ -285,10 +285,10 @@ For each section, specify:
   - DGP 2: [model, parameter values, purpose]
   - DGP 3: [adversarial/challenging case]
 - **Sample sizes**: [e.g., n = 100, 500, 2000, 10000]
-- **Number of replications**: [500-1000]
+- **Number of replications**: [from the target precision of the main metric, e.g. coverage near 95% to within 0.5 points needs a standard error of 0.0025, about 7,600; a rejection rate near a small level $\alpha$ needs $(1-\alpha)/(\alpha\varepsilon^2)$ for relative error $\varepsilon$]
 - **Comparison methods**: [3-5 existing methods]
 - **Metrics**: [MSE, coverage, power, computation time, etc.]
-- **Rate verification**: [log-log plots planned?]
+- **Rate verification**: [if a simulation is to support a rate: exact rate or upper bound, and the design for that kind of claim, `../stat-shared-references/rate-verification-designs.md`]
 - **Figures planned**:
   - Fig X: [type, what it shows]
   - Table X: [what it shows]
@@ -322,7 +322,7 @@ For application papers (PAPER_TYPE = `application`), use the following section p
 - **Application finding**: [the most important discovery — name it]
 - **Validation**: [how the finding was checked]
 - **Implication**: [what this means for the domain]
-- **Estimated length**: within the target venue's cap (JASA ACS at most 200 words; AOAS 150-250)
+- **Estimated length**: within the venue's limit (Submission Facts in `stat-venue-checklists.md`)
 
 ### §1 Introduction (application paper)
 - **Scientific question and stakes**: [first paragraph hook]
@@ -366,7 +366,7 @@ For application papers (PAPER_TYPE = `application`), use the following section p
   - DGP 2: [stress test — more extreme conditions]
   - DGP 3: [comparison setting matching prior literature]
 - **Sample sizes**: [include the real data n]
-- **Replications**: [500-1000]
+- **Replications**: [from the target precision of the main metric, as in the methodology plan]
 - **Comparison methods**: [methods used by the domain practitioners]
 - **Metrics aligned with application**: [prediction error, calibration, coverage, etc.]
 - **Estimated length**: 2-3 pages
@@ -398,7 +398,7 @@ For application papers (PAPER_TYPE = `application`), use the following section p
 
 ### Supplement
 - **Proof plan**: [which proofs go where]
-  - Proof architecture (papers with proof packages): reconcile `PROOF_ARCHITECTURE.md` against every package (`../stat-shared-references/proof-architecture-register.md`). Resolve each attribution-candidate, mint `SI-` rows for steps two or more results share, and assign Locations. For every `IMPORT` / `REPROVE_ATTRIBUTED` row, add its `cited_results.lock.md` row: purpose `load_bearing` or `attribution`, keyed by the register's Lock site. Then run `python ../stat-shared-references/scripts/proof_architecture_check.py --register PROOF_ARCHITECTURE.md --stage plan`. Its INFO list is the work left before `stat-paper-write` Step 2.6.
+  - Proof architecture (papers with proof packages): reconcile `PROOF_ARCHITECTURE.md` against every package (`../stat-shared-references/proof-architecture-register.md`). Resolve each attribution-candidate, mint `SI-` rows for steps two or more results share, and assign Locations. For every `IMPORT` / `REPROVE_ATTRIBUTED` row, add its `cited_results.lock.md` row: purpose `load_bearing` or `attribution`, keyed by the register's Lock site. Then run `python3 "$HOME/.claude/skills/stat-shared-references/scripts/proof_architecture_check.py" --register PROOF_ARCHITECTURE.md --stage plan`. Its INFO list is the work left before `stat-paper-write` Step 2.6.
   - App A: Proofs of main theorems (Thm 1, 2, ...)
   - App B: Technical lemmas
   - App C: Additional simulations
@@ -416,7 +416,7 @@ For **theory and methodology papers**:
 | ID | Type | Description | Data Source | Section | Priority |
 |----|------|-------------|-------------|---------|----------|
 | Fig 1 | Conceptual | Problem illustration or method overview | manual | §1 | HIGH |
-| Fig 2 | Line plot | Convergence rate verification (log-log) | sim results | §5 | HIGH |
+| Fig 2 | Line plot | Rate check, in the form for its kind of claim (`../stat-shared-references/rate-verification-designs.md`) | sim results | §5 | HIGH if a simulation supports a rate |
 | Fig 3 | Box/violin | Method comparison across DGPs | sim results | §5 | HIGH |
 | Fig 4 | Line/scatter | Real data analysis results | data | §6 | MEDIUM |
 | Table 1 | Rate comparison | Prior bounds vs this paper | manual | §3 | HIGH |
@@ -457,16 +457,20 @@ Theorem 1 (Upper bound) ← (A1) sub-Gaussian noise
                         ← (A2) Sobolev smoothness
                         ← (A3) Design density bounded
 
-Theorem 2 (Lower bound) ← (A2) Sobolev smoothness [only]
+Theorem 2 (Lower bound) ← (A2) Sobolev smoothness
+                        ← its construction: Gaussian noise, uniform design
 
 Theorem 3 (CLT)         ← (A1)-(A3) [same as Thm 1]
                         ← (A4) Bandwidth condition
 
 Proposition 1 (Computation) ← no statistical assumptions
 
-Note: Thm 2 uses fewer assumptions than Thm 1, confirming
-that the lower bound applies to the full class, not just
-a restricted setting.
+Note: Thm 2 matches Thm 1 because its construction satisfies
+(A1)-(A3), Thm 1 is uniform over that class, both use the same loss
+and risk, and the two rates agree to the stated precision (say
+whether up to a log factor). A lower bound on a subclass
+is one for the full class; a construction outside (A1)-(A3)
+would say nothing about Thm 1.
 ```
 
 ### Step 5.5: Build the Prior Work Matrix (required)
@@ -493,7 +497,7 @@ Rules:
 
 The matrix feeds directly into `CLAIM_SUPPORT_MAP.md`, built in `stat-paper-write` Step 2.5 from this matrix and from `TECHNICAL_RISK_REGISTER.md`. Every positioning claim and every technical comparative claim in the drafted paper must trace back through `CLAIM_SUPPORT_MAP.md` to a row of `PRIOR_WORK_MATRIX.md` and through the project's `papers/<project>/cited_results.lock.md` to a cache reference. With the cache absent, the fresh-read evidence in `CLAIM_SUPPORT_MAP.md` supports drafting, and the missing cache reference stays an open item through submission review.
 
-Read `../stat-shared-references/stat-positioning-and-claims.md` for the full positioning-audit and claim-strength-audit protocol, including how to search for missing close prior work using `/semantic-scholar`, `/arxiv`, `/novelty-check`, and `mcp__codex__codex`. The first step in any literature search is now a cache-consult per `literature-cache-protocol.md`.
+Read `../stat-shared-references/stat-positioning-and-claims.md` for the full positioning-audit and claim-strength-audit protocol, including how to search for missing close prior work, recent preprints among it. The first step in any literature search is now a cache-consult per `literature-cache-protocol.md`.
 
 ### Step 5.6: Build the Technical Risk Register (required)
 
@@ -504,7 +508,7 @@ Also before drafting, create `TECHNICAL_RISK_REGISTER.md` in the project root. T
 
 | Risk ID | Component | Claim at Risk | Failure Mode | Why This Might Fail | Severity | Likelihood | Required Check or Mitigation | Owner | Status |
 |---------|-----------|---------------|--------------|---------------------|----------|------------|------------------------------|-------|--------|
-| TR1 | Theorem 2 lower bound | "The lower bound matches the upper bound on the same function class" | lower bound proved on a smaller class than the upper bound | current construction uses bounded design and excludes heteroskedasticity stated in the main theorem | CRITICAL | medium | either narrow the theorem statement or extend the lower-bound proof before abstract/introduction language is finalized | author + theory reviewer | OPEN |
+| TR1 | Theorem 2 lower bound | "The lower bound matches the upper bound" | a distribution of the lower-bound construction violates an assumption of Theorem 1, or the two theorems use different losses | the construction uses errors with heavier tails than (A1) allows | CRITICAL | medium | check every distribution of the construction against (A1)-(A3) and compare the losses, before the abstract calls the rate optimal | author + theory reviewer | OPEN |
 | TR2 | Application finding 2 | "age modifies treatment effect" | observational confounding may explain the pattern | no sensitivity analysis yet; current evidence is associational only | HIGH | high | add sensitivity analysis or weaken claim to association | author + application reviewer | OPEN |
 ```
 
@@ -766,8 +770,8 @@ Save to `PAPER_PLAN.md`:
 
 ## Next Steps
 - [ ] /stat-paper-write to draft LaTeX
-- [ ] /paper-figure to generate figures (including EDA figures for application papers)
-- [ ] /paper-compile to build PDF
+- [ ] Figures from the figure plan, EDA figures included for application papers (`../stat-shared-references/stat-figure-design.md`)
+- [ ] Compile the main paper and the supplement, then run the audit of `../stat-shared-references/stat-latex-audit.md`
 ```
 
 ## Key Rules
@@ -779,7 +783,7 @@ Save to `PAPER_PLAN.md`:
 - **Theorems-Evidence Matrix is the backbone** — every theorem must map to verification, every simulation must verify a claim
 - **Assumptions are first-class citizens** — plan them as carefully as the theorems
 - **Simulation DGPs must be specific** — state the model, parameters, and purpose for each
-- **Page budget is soft for journals** but respect venue norms. For COLT/ALT (conferences), the main body limit is hard.
+- **Page budget**: hard where Submission Facts says rule, soft where it says advice.
 - **Proof plan matters** — decide main body vs supplement allocation during planning, not during writing
 - **Open problems in Discussion** — statistics reviewers value honest identification of what remains unknown
 

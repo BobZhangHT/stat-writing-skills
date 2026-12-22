@@ -44,13 +44,21 @@ from typing import Optional
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import tex_theorems as tt  # noqa: E402  (the reader shared with proof_index.py and proofaudit)
 from latex_audit import read_tex_source  # noqa: E402  (strips comments, inlines \input)
 
-SCRIPT_VERSION = "1.5.0"
+SCRIPT_VERSION = "1.6.0"
+# Versions whose bands this script can use: 1.6.0 reads more ways of declaring a theorem, every measure is defined as
+# in 1.5.0.
+BANDS_VERSIONS = ("1.5.0", "1.6.0")
 
-THEOREM_DEFAULTS = {"theorem", "lemma", "proposition", "corollary", "definition", "assumption",
-                    "condition", "remark", "example", "conjecture", "claim", "fact", "property",
-                    "hypothesis", "thm", "lem", "prop", "cor", "defn", "def", "assump", "rem", "ex"}
+# Words of a printed title, and the usual environment names, that say what kind of statement it is.
+KIND_ALIASES = {w: kind for kind, ws in {
+    "theorem": "theorem thm theo", "lemma": "lemma lem", "proposition": "proposition prop",
+    "corollary": "corollary cor coro", "definition": "definition defn def", "assumption": "assumption assump assum",
+    "condition": "condition cond", "remark": "remark rem rmk", "example": "example ex exa", "conjecture": "conjecture conj",
+    "claim": "claim", "fact": "fact", "property": "property", "hypothesis": "hypothesis hyp"}.items()
+    for w in ws.split()}
 MAIN_RESULT_KINDS = {"theorem", "proposition", "corollary"}
 DISPLAY_ENVS = r"(?:equation|align|alignat|gather|multline|eqnarray|flalign|displaymath)\*?"
 FLOAT_ENVS = r"(?:figure|table|algorithm|algorithm2e|algorithmic|wrapfigure|sidewaystable|tikzpicture)\*?"
@@ -170,17 +178,16 @@ def _strip_cmd_arg(text: str, name: str, repl=None) -> tuple:
 
 
 def theorem_envs(src: str) -> dict:
-    """Environment name -> kind, from \\newtheorem / \\declaretheorem plus common defaults."""
-    envs = {}
-    for m in re.finditer(r"\\newtheorem\*?\s*\{(\w+)\}\s*(?:\[\w+\])?\s*\{([^}]*)\}", src):
-        envs[m.group(1)] = m.group(2).strip().lower()
-    for m in re.finditer(r"\\declaretheorem\s*(?:\[[^\]]*name\s*=\s*\{?([^,\]}]+)[^\]]*\])?\s*\{(\w+)\}", src):
-        envs[m.group(2)] = (m.group(1) or m.group(2)).strip().lower()
-    for d in THEOREM_DEFAULTS:
-        envs.setdefault(d, d)
-    canon = {"thm": "theorem", "lem": "lemma", "prop": "proposition", "cor": "corollary", "defn": "definition",
-             "def": "definition", "assump": "assumption", "rem": "remark", "ex": "example"}
-    return {k: canon.get(v, v) for k, v in envs.items()}
+    """Environment name (without a trailing *) -> kind: from the declarations, whatever their form, plus the usual
+    names. A declared statement of unknown kind keeps its printed title: it is not prose either."""
+    kinds, unknown = tt.theorem_kinds(tt.declarations(src), KIND_ALIASES, ("theorem", "thm", "lemma", "lem", "prop", "cor"),
+                                      r"[A-Z0-9]?[a-z]{0,3}$")
+    envs = {name.rstrip("*"): kind for name, kind in kinds.items()}
+    for d in unknown:
+        envs.setdefault(d.name.rstrip("*"), " ".join(tt.title_words(d.title)) or d.name.lower())
+    for name, kind in KIND_ALIASES.items():
+        envs.setdefault(name, kind)
+    return envs
 
 
 def split_main(src: str) -> tuple:
@@ -271,9 +278,11 @@ def _q(xs: list, p: float) -> Optional[float]:
 
 
 def profile(main: Path) -> dict:
-    src = read_tex_source(main)
+    src = tt.expand_restatable(read_tex_source(main))
     envs = theorem_envs(src)
-    abstract, body = split_main(src)
+    proofs = "|".join(sorted(map(re.escape, tt.proof_environments(tt.declarations(src))), key=len, reverse=True))
+    proof_rx = re.compile(r"\\begin\{(" + proofs + r")(\*?)\}(.*?)\\end\{\1\2\}", re.S)
+    abstract, body = split_main(tt.document_text(src, lambda name: name.rstrip("*") in envs))
     counts: dict = {}
 
     # Sections (the text before the first \section counts with the introduction).
@@ -290,7 +299,7 @@ def profile(main: Path) -> dict:
     subsections = len(re.findall(r"\\subsection\*?\s*(?:\[[^\]]*\])?\s*\{", body))
 
     names = "|".join(sorted(map(re.escape, envs), key=len, reverse=True))
-    env_rx = re.compile(r"\\begin\{(" + names + r")\*?\}(.*?)\\end\{\1\*?\}", re.S)
+    env_rx = re.compile(r"\\begin\s*\{(" + names + r")\*?\}(.*?)\\end\s*\{\1\*?\}", re.S)
     units, commentary = [], []
     para_sents, para_words, sent_words, prose, one_sentence = [], [], [], [], []
     prose_colons = 0
@@ -310,10 +319,10 @@ def profile(main: Path) -> dict:
         for cap in _strip_cmd_arg(part, "caption")[1]:
             caption_words.append(words(clean_prose(cap)))
         part = re.sub(r"\\begin\{(" + FLOAT_ENVS + r")\}.*?\\end\{\1\}", "\n\n", part, flags=re.S)
-        for pm in re.finditer(r"\\begin\{proof\}(.*?)\\end\{proof\}", part, re.S):
+        for pm in proof_rx.finditer(part):
             n_proofs += 1
-            proof_words += words(clean_prose(pm.group(1)))
-        part = re.sub(r"\\begin\{proof\}.*?\\end\{proof\}", "\n\n\x00PROOF\x00\n\n", part, flags=re.S)
+            proof_words += words(clean_prose(pm.group(3)))
+        part = proof_rx.sub("\n\n\x00PROOF\x00\n\n", part)
         displays += len(re.findall(r"\\begin\{" + DISPLAY_ENVS + r"\}|\\\[", part)) + len(re.findall(r"\$\$", part)) // 2
         part = re.sub(r"\\begin\{(" + DISPLAY_ENVS + r")\}(.*?)\\end\{\1\}", lambda m: display_token(m.group(2)),
                       part, flags=re.S)

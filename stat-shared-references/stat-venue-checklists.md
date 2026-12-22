@@ -8,14 +8,43 @@ Use this reference when setting the target venue in `stat-paper-plan` and during
 - Read again before locking the outline.
 - Read again during final submission-readiness checks.
 
-## Universal Requirements Across Statistics Journals
+## Submission Facts
 
-- Most statistics journals use author-year citation style (natbib with apalike or similar)
-- Papers are typically not anonymous (authors visible from submission)
-- No strict page limit for most journals, but strong norms exist
-- Supplementary material is expected for proofs and additional results
-- Reproducibility: code and data availability statements increasingly required
-- Cover letters may be required or strongly recommended
+The numbers and policies that change are in this one table. Other files point here; correct a value here and nowhere else. Before submitting, read the live page again.
+
+- **Rule**: the journal requires it. **Advice**: the journal's own norm. **House**: set by the owner of these skills.
+- **Not stated**: the page was read and is silent. **Not checked**: the page was not read, or only an extract of it, which was silent; ask the live page, not this table.
+
+| Venue | Length of the main paper | Abstract | Review | Statement on AI use | Source, date |
+|---|---|---|---|---|---|
+| AoS | about 25 pages in the journal's style files (advice) | not checked | not checked | not checked | [1], 2026-12-21 |
+| JASA, both sections | 35 pages, counting title page, abstract, figures, tables and references; ACS short communications 25 and articles for the Reviews section 50, counting figures, tables and references; class `article` with `natbib`, 12pt, double-spaced at 26 lines a page, 8.5 x 11 in (rule). Width of the margins: not stated | at most 200 words, no citations (rule) | double-anonymous, supplement included (rule) | required, also when no AI was used (rule) | [2], 2026-12-21 |
+| JRSS-B | 30 pages, at most 35 (house) | 200 words, no citations or abbreviations (rule) | not checked | not checked; the publisher is reported to ask for disclosure of any use | [3], 2026-12-21 |
+| Biometrika | fewer than 20 pages (advice); Miscellanea at most 8 (rule) | not stated | single-anonymous (rule) | required when AI was used: cover letter and a titled section (rule) | [4], 2026-05-27; length 2026-12-21 |
+| Bernoulli | 25 printed pages in the journal's template, counting references but not acknowledgments (rule) | 200 words (rule) | not stated | required in the acknowledgments, also when no AI was used (rule since 2026-11-08) | [5], 2026-12-21 |
+| EJS | not checked | not checked | not checked | not checked | [6], 2026-12-21 |
+| AOAS | about 20 journal pages; longer only for unusually compelling subject matter (advice) | as nontechnical as possible (advice); length not checked | not checked | not checked | [7], 2026-12-21 |
+| Statistica Sinica | 40 double-spaced pages in the journal's template, 12pt, counting references and appendix (rule) | short, without formulas (advice); length not stated | not stated | not stated | [8], 2026-12-21 |
+| Biostatistics | not stated; the editors may ask for technical material to move to the supplement (rule) | not checked | not checked | required: cover letter, and Methods or Acknowledgements (rule) | [11], 2026-05-27 |
+| Statistics in Medicine, JCGS, JABES, MSL | not checked | not checked | not checked | not checked | none |
+| COLT 2027 | 12 PMLR pages, references and appendices not counted (rule) | not stated | double-anonymous (rule) | not stated; the call announces a policy | [9], 2026-12-21 |
+| ALT 2027 | no limit; reviewers need not read past page 12 (rule) | not stated | names hidden from the reviewers (rule) | "AI Disclosure" section encouraged for substantive use (advice) | [10], 2026-12-21 |
+
+Sources. The pages marked * refuse automated reading, so only the extract of a web search was read; open them in a browser.
+
+1. * imstat.org/journals-and-publications/annals-of-statistics/annals-of-statistics-manuscript-preparation/
+2. tandfonline.com/action/authorSubmission?show=instructions&journalCode=uasa20
+3. * academic.oup.com/jrsssb/pages/general-instructions, and rss.org.uk/RSS/media/File-library/Publications/RSS-journal-notes-for-authors-2025.pdf. The 24 pages named in the RSS notes are printed journal pages, not manuscript pages.
+4. academic.oup.com/biomet/pages/General_Instructions, and for the length * academic.oup.com/biomet/pages/about
+5. bernoullisociety.org/index.php/publications/bernoulli-journal/bernoulli-journal-notes-for-authors, and the policy on AI linked there
+6. * imstat.org/journals-and-publications/electronic-journal-of-statistics/electronic-journal-of-statistics-manuscript-submission/
+7. * imstat.org/journals-and-publications/annals-of-applied-statistics/annals-of-applied-statistics-manuscript-submission/, and annals-of-applied-statistics-supplement-instructions/ in the same place
+8. www3.stat.sinica.edu.tw/statistica/author_instru.html
+9. learningtheory.org/colt2027/cfp.html
+10. algorithmiclearningtheory.org/alt2027/submission-instructions/
+11. academic.oup.com/biostatistics/pages/general_instructions and academic.oup.com/biostatistics/pages/supp_data
+
+Common to most statistics journals: author-year citations (natbib), a supplement for proofs and additional results, statements on the availability of code and data, and a cover letter.
 
 ## Annals of Statistics (AoS)
 
@@ -25,7 +54,7 @@ Use this reference when setting the target venue in `stat-paper-plan` and during
 - Use IMS article style: `\documentclass[aos]{imsart}`
 - Author-year citations with `natbib` (`\citet{}`, `\citep{}`)
 - `\bibliographystyle{imsart-nameyear}` or `imsart-number`
-- No strict page limit; typical papers are 25-40 pages (main) + supplement
+- Length: Submission Facts; the rest goes to the supplement
 - Two-column format is NOT used; single column throughout
 
 **Content expectations:**
@@ -56,29 +85,22 @@ Use this reference when setting the target venue in `stat-paper-plan` and during
 - `JASA` = Theory and Methods (T&M)
 - `JASA_ACS` = Applications and Case Studies (ACS)
 
-**Last checked:** 2026-05-27 using accessible ASA-adjacent and Taylor & Francis sources, plus Codex MCP dialogue. The live Taylor & Francis Instructions for Authors page for JASA returned HTTP 403 from automated fetch tools at the time of this writing. Items marked `[VERIFY AT SUBMISSION]` must be confirmed on the live journal page or in the submission portal — a human author can open the page in a browser and check directly.
-
-**Official journal home:** https://www.tandfonline.com/journals/uasa20
-
-**Official Instructions for Authors URL to check at submission time:** https://www.tandfonline.com/action/authorSubmission?show=instructions&journalCode=uasa20
+**Last checked:** 2026-12-21 on the live Instructions for Authors page, https://www.tandfonline.com/action/authorSubmission?show=instructions&journalCode=uasa20. It opens in a browser; automated tools may be refused.
 
 ### Formatting and template
 
-- If submitting in LaTeX, use the journal's official JASA / Taylor & Francis template linked from the JASA Instructions for Authors page. `[VERIFY AT SUBMISSION]`
-- Public helper templates exist but should be treated as convenience tools rather than the binding source of record:
-  - ASA-journal Quarto template: https://github.com/quarto-journals/jasa
-  - Taylor & Francis author-template guidance: https://authorservices.taylorandfrancis.com/publishing-your-research/writing-your-paper/formatting-and-templates/
-- JASA requires the manuscript to use:
-  - **12-point font**
-  - **Fully double-spaced line spacing** (use `\doublespacing` from the `setspace` package, not `\onehalfspacing` or LaTeX default single spacing)
-  - Margins of at least 2.5 cm (1 inch)
-  - Times New Roman or similar serif font
-- Drafts that use `\onehalfspacing` are non-compliant and must be changed to `\doublespacing` before submission. The 35-page limit assumes fully double-spaced pages.
+- LaTeX manuscripts use the `article` class with `natbib`. The page links a template that also works in Quarto and Overleaf (https://github.com/quarto-journals/jasa).
+- Numbers for the page are in Submission Facts. Two ways to meet the spacing: the template's `\spacingset{1.9}` (24 or 25 lines a page), or `setspace`. With 1-inch margins, `\setstretch{1.75}` gives the 26 lines that JASA describes as double spacing; `\doublespacing` gives 27.
+- State `letterpaper`: on a TeX installation set to A4, the template itself comes out on A4.
+- The instructions ask for sufficient margins without a number; the template aims at 1 inch.
+- Any other spacing (`\onehalfspacing`, single) is non-compliant, and the page limit assumes double spacing.
+- Tables and figures stand in the text near their first mention, not at the end.
+- Captions and text name no color, not even beside a line type ("the dashed line", not "the dashed blue line"), because one file serves print and screen.
 
 JASA submission preamble:
 
 ```latex
-\documentclass[12pt]{article}
+\documentclass[12pt,letterpaper]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx,booktabs,natbib,caption,subcaption,setspace}
@@ -95,26 +117,20 @@ JASA submission preamble:
 \theoremstyle{remark}
 \newtheorem{remark}{Remark}
 
-\doublespacing
+\setstretch{1.75}          % 26 lines a page
+\bibliographystyle{apalike}
 ```
 
-### Length
+### Length and abstract
 
-- Use **35 double-spaced pages** as the operative JASA main-manuscript working limit.
-- The accessible source citing JASA standards defines this as roughly **26-27 lines of text per page**.
-- `[VERIFY AT SUBMISSION]` what exactly counts toward the 35-page limit. Because the live JASA instructions page was blocked at last check, use the **conservative assumption** that the counted manuscript runs **from abstract through references**, and move long appendices, proofs, extra simulations, and overflow tables and figures to supplementary material.
-
-### Abstract length
-
-- **JASA abstracts: at most 200 words.** The ASA style guide, which covers JASA, sets a 200-word limit and edits longer abstracts down (`Last checked` 2026-12-03). Recent JASA papers run about 175 to 220 words in their arXiv versions. Longer abstracts (300 to 400 words) are common in drafts but should be cut before submission.
+- What the 35 pages count is in Submission Facts. Long proofs, extra simulations and overflow tables and figures go to the supplement.
+- The first 100 words of the abstract state the motivation and the contribution; the rest amplifies them.
 - An abstract that runs to 350 to 400 words usually has two fixes: cut the second motivating paragraph (the introduction will carry that material), and merge the result-and-implication sentences.
-- `[VERIFY AT SUBMISSION]` the Taylor & Francis instructions page for JASA, which could not be reached on 2026-12-03; the 200-word cap is from the ASA style guide.
+- Keywords: three to five, none of them in the title.
 
 ### Citation style
 
-- Use **author-year citations**.
-- Use the bibliography style file bundled with the official JASA template. `[VERIFY AT SUBMISSION]`
-- Public ASA-journal helper templates currently use `agsm.bst`. This is a useful clue but should not override the official journal package if it differs.
+- **Author-year citations** with `natbib`. The instructions name `plain.bst` or `apalike.bst`; the linked template uses `agsm.bst`.
 
 ### Supplementary material
 
@@ -131,7 +147,7 @@ JASA has an established reproducibility-review workflow covering **all original 
 - As of September 1, 2021, all original research manuscripts submitted to JASA undergo reproducibility review. Authors are required to provide reproducibility materials when invited to revise.
 - Authors must complete the **Author Contributions Checklist (ACC)** form. The ACC documents the data and code artifacts supporting computational findings.
   - ACC guide: https://jasa-acs.github.io/repro-guide/pages/acc.html
-  - The ACC form is submitted as supplementary material at initial submission; the final version is published online with the article.
+  - The ACC form is due with the invited revision, together with the code and data, as a separate PDF; the final version is published with the article. Preparing it before the first submission saves time later.
 - A separate **reproducibility-package template** (not a LaTeX manuscript template) is suggested by the JASA Associate Editors of Reproducibility, providing a skeletal directory structure for `manuscript/`, `data/`, `code/`, `output/`, plus environment management (renv, conda, Docker).
   - Repository: https://github.com/jasa-acs/repro-template
   - Use is suggested but not required.
@@ -141,18 +157,18 @@ JASA has an established reproducibility-review workflow covering **all original 
 The Taylor & Francis publisher-level AI policy applies unless the live JASA instructions state a stricter journal-specific rule.
 
 - AI tools must not be listed as authors.
-- Authors must clearly disclose any generative-AI use within the article.
-- The disclosure should include the tool name, version, how it was used, and why it was used.
+- The manuscript carries a declaration on generative AI even when none was used; the instructions suggest a sentence for that case.
+- Where AI was used, the declaration names the tool and version, how it was used, and why.
 - Authors remain fully responsible for accuracy, originality, references, and integrity.
 - Generative AI must not be used to create or manipulate research results, clinical images, or other research-output figures.
 - Official policy: https://taylorandfrancis.com/our-policies/ai-policy/
-- `[VERIFY AT SUBMISSION]` whether JASA asks for the disclosure in a specific section or also requires a cover-letter statement.
 
 ### Peer review and anonymity
 
-- No accessible official source retrieved confirmed double-anonymized review at JASA.
-- Do not assume anonymous submission.
-- `[VERIFY AT SUBMISSION]` whether the current JASA submission portal requests named or anonymized files. Until confirmed, treat JASA as non-double-anonymous.
+- Review is double-anonymous; the associate editor knows the authors.
+- Submit two files: an anonymous manuscript, and one with the names and institutions. The supplement is anonymous too.
+- Remove what identifies the authors: funding, acknowledgments, "our earlier work" with a citation, unpublished work, and names inside code or repository links. The authors choose whether the reproducibility materials are anonymous too (rule); these skills link them anonymously (house).
+- A preprint is allowed; anonymity then cannot be guaranteed.
 
 ### Cover letter
 
@@ -188,20 +204,18 @@ For ACS, state the applied significance clearly.
 
 - JASA is a hybrid open-access journal under Taylor & Francis Open Select.
 - Add a concrete data-availability path and code-availability path.
-- `[VERIFY AT SUBMISSION]` whether JASA currently requires author-supplied alt text at submission. Taylor & Francis is rolling out alt-text support across journals starting in early 2026.
+- Alt text is required for every image that carries information.
 - If using figures, follow Taylor & Francis image and artwork rules:
   - images and figures policy: https://authorservices.taylorandfrancis.com/editorial-policies/images-and-figures/
   - manuscript layout guide: https://authorservices.taylorandfrancis.com/publishing-your-research/writing-your-paper/journal-manuscript-layout-guide/
 
 ### Final-check implications
 
-- Verify the LaTeX template comes from the live JASA Instructions for Authors page or its linked Taylor & Francis template.
-- Confirm 35 double-spaced pages and what is counted; if in doubt, treat the limit as inclusive (abstract through references).
-- Confirm `12pt`, double-spaced, 1-inch margins as the first-submission baseline.
-- Author Contributions Checklist completed and uploaded as supplementary material at initial submission.
-- Code repository prepared in the reproducibility-template structure if practical; even when not strictly required, this matches the form the reproducibility editors expect at revision.
-- AI disclosure prepared per the Taylor & Francis policy.
-- Verify the current JASA peer-review anonymity setting on the live submission portal.
+- Compile and run the LaTeX audit with `--venue jasa` (`jasa-acs-short` and `jasa-review` for the two other paper types; command in `stat-latex-audit.md`). It measures pages, type size, line spacing, paper and margins in the PDF and lists what it did not check.
+- One anonymous manuscript, one with the names and institutions, and an anonymous supplement.
+- Declaration on generative AI, whether or not any was used.
+- Alt text for the figures; no color named in captions or text.
+- Code repository prepared in the reproducibility-template structure if practical, so that the checklist asked for at revision is quick to fill in.
 
 ### Note on choosing track
 
@@ -209,14 +223,19 @@ If the paper would not exist without a specific dataset and scientific question,
 
 ## Journal of the Royal Statistical Society, Series B (JRSS-B)
 
-**Publisher:** RSS (Royal Statistical Society) / Wiley
+**Publisher:** Oxford University Press for the Royal Statistical Society
+
+**Last checked:** 2026-12-21; see Submission Facts for what could be read.
 
 **Formatting:**
-- Custom JRSS-B LaTeX class
-- Author-year citations
-- Single column format
-- Typical length: 25-35 pages + supplement
+- The OUP general LaTeX template, which the RSS notes for authors link; author-year citations, single column
+- Length and abstract: Submission Facts. Five or six keywords in alphabetical order that also appear in the summary
+- Comments on a figure or table belong in the text, not in its caption
+- Alt text for every figure of the main article at submission, under the caption and preceded by `Alt text:`
 - Read papers may have discussion and rejoinder (invited)
+
+**Reproducibility:**
+- The code goes to the editors and reviewers with the submission, and to a public repository with a DOI before acceptance
 
 **Content expectations:**
 - Among the most prestigious venues; expects foundational contributions
@@ -247,12 +266,9 @@ If the paper would not exist without a specific dataset and scientific question,
 - At first submission, exact house-style conformance is not required, but accepted papers must be revised to match the journal's style.
 
 **Content expectations:**
-- Biometrika publishes regular papers, synthesis papers, and miscellanea.
-- Regular papers and synthesis papers are normally fewer than 20 pages.
-- Miscellanea articles have a maximum length of 8 pages.
+- Biometrika publishes regular papers, synthesis papers, and miscellanea. Lengths: Submission Facts.
 
 **Peer review / anonymity:**
-- Biometrika uses single-anonymised peer review.
 - Authors are identified to editors and reviewers. Reviewers are anonymous to authors.
 
 **Supplement policy:**
@@ -270,19 +286,20 @@ If the paper would not exist without a specific dataset and scientific question,
 
 **Final-check implications:**
 - Treat Biometrika as a short-paper venue.
-- Use 8 pages as a hard cap for Miscellanea.
 - Add alt text and AI disclosure to the venue-specific final pass.
 
 ## Bernoulli
 
-**Publisher:** IMS / Bernoulli Society
+**Publisher:** Bernoulli Society, with IMS
+
+**Last checked:** 2026-12-21 on the journal's notes for authors (updated 2026-11-05) and its policy on AI.
 
 **Formatting:**
-- IMS article style: `\documentclass[bj]{imsart}`
-- Author-year citations with natbib
-- `\bibliographystyle{imsart-nameyear}`
-- Typical length: 25-40 pages
-- Single column format
+- IMS article style: `\documentclass[bj]{imsart}`; do not change its margins or type size
+- Author-year citations with natbib, `\bibliographystyle{imsart-nameyear}`
+- Length: Submission Facts. A longer paper may be rejected for that reason alone
+- Keywords in alphabetical order
+- The acknowledgments state how generative AI was used, or that it was not
 
 **Content expectations:**
 - Probability and statistics theory
@@ -309,12 +326,10 @@ If the paper would not exist without a specific dataset and scientific question,
 - IMS article style: `\documentclass[ejs]{imsart}`
 - Author-year citations with natbib
 - `\bibliographystyle{imsart-nameyear}`
-- No page limit (open access); typical papers are 25-50 pages
-- Single column format
+- Single column, in the style of a typical statistical journal (advice). Length: Submission Facts
 
 **Content expectations:**
 - Good venue for solid methodology + theory papers
-- More permissive on length than print journals
 - Detailed proofs can go in main body
 - Comprehensive simulation studies welcome
 - Code availability encouraged
@@ -325,7 +340,7 @@ If the paper would not exist without a specific dataset and scientific question,
 - Faster turnaround than some print journals
 
 **Final-check implications:**
-- Even though no page limit exists, avoid unnecessary padding
+- Read the length rule on the live page; whatever it allows, avoid padding
 - Use the space for thorough proofs and experiments, not repetition
 - Verify IMS formatting
 
@@ -333,7 +348,7 @@ If the paper would not exist without a specific dataset and scientific question,
 
 **Publisher:** IMS (Institute of Mathematical Statistics)
 
-**Last checked:** 2026-05-27 against the official AOAS manuscript-submission and supplement-instructions pages.
+**Last checked:** 2026-05-27 against the official AOAS manuscript-submission and supplement-instructions pages; length and abstract again on 2026-12-21. No page found asks for a significance statement.
 
 **Formatting:**
 - Use the IMS/AOAS LaTeX template with `\documentclass[aoas]{imsart}`.
@@ -342,7 +357,7 @@ If the paper would not exist without a specific dataset and scientific question,
 
 **Content expectations:**
 - AOAS is an application-driven venue. The paper must be framed around substantive scientific or policy questions with real data.
-- Most published papers will not exceed 20 pages in the journal's standard style. Anything longer requires unusually compelling subject matter.
+- The abstract and introduction are written for a general audience: the scientific or policy question, why it matters, and how the analysis answers it. Length: Submission Facts.
 - Methodological innovation matters, but the application must carry real weight.
 
 **Supplement policy:**
@@ -356,12 +371,8 @@ If the paper would not exist without a specific dataset and scientific question,
 - Applied papers should include a concrete data-availability path and a code-availability path.
 - If public release is restricted, state the restriction and the closest feasible access path.
 
-**AI disclosure:**
-- No AOAS-specific generative-AI disclosure instruction was visible on the official AOAS submission or supplement pages checked on 2026-05-27.
-- Mark this as `[VERIFY AT SUBMISSION]` and check the current journal and submission-portal policy before final submission.
-
 **Final-check implications:**
-- Treat 20 pages as the live AOAS norm.
+- Look for a policy on AI use on the journal page and in the submission portal.
 - Keep the application central.
 - Treat the supplement as a separate artifact.
 - Include a concrete data/code availability path.
@@ -372,11 +383,13 @@ If the paper would not exist without a specific dataset and scientific question,
 
 **Publisher:** Institute of Statistical Science, Academia Sinica
 
+**Last checked:** 2026-12-21 on the author instructions.
+
 **Formatting:**
-- Custom Statistica Sinica template
-- Author-year citations
-- Typical length: 20-35 pages
-- Single column format
+- The journal's template is mandatory; a paper in another format is returned
+- Author-year citations, single column. Length: Submission Facts
+- Running title below 45 characters
+- Supplement submitted at the same time, as one PDF of at most 10 MB
 
 **Content expectations:**
 - Methodology + theory contributions
@@ -392,12 +405,13 @@ If the paper would not exist without a specific dataset and scientific question,
 
 **Publisher:** JMLR Proceedings
 
+**Last checked:** 2026-12-21 on the COLT 2027 call for papers (deadline January 29, 2027, anywhere on Earth).
+
 **Formatting:**
 - JMLR/COLT LaTeX style: `\documentclass[anon]{colt20XX}`
-- Author-year citations with natbib
-- **Anonymous submission** (unlike most stat journals)
-- Main body page limit: typically 30 pages + unlimited appendix
-- Single column format
+- Author-year citations with natbib, single column
+- Length and anonymity: Submission Facts. Acknowledgments wait for the camera-ready version
+- All proofs are in the submission, in appendices where needed. Novelty and significance are judged on the main paper, so it carries enough of the argument to convince a reviewer who does not open the appendix
 
 **Content expectations:**
 - Pure learning theory: generalization bounds, online learning, bandit theory, statistical learning
@@ -408,8 +422,7 @@ If the paper would not exist without a specific dataset and scientific question,
 - Open problems and conjectures appreciated
 
 **Submission specifics:**
-- Submit via OpenReview or CMT (varies by year)
-- Anonymous review
+- Submit via Microsoft CMT (2027; the system varies by year), as one PDF
 - Author response period
 - Acceptance rate ~25-30%
 
@@ -423,11 +436,11 @@ If the paper would not exist without a specific dataset and scientific question,
 
 **Publisher:** PMLR (Proceedings of Machine Learning Research)
 
+**Last checked:** 2026-12-21 on the ALT 2027 submission instructions (that deadline was October 12, 2026).
+
 **Formatting:**
-- Custom ALT template based on PMLR style
-- Anonymous submission
-- Main body page limit: typically 20-25 pages + appendix
-- Single column format
+- The ALT template, based on the JMLR and PMLR style; single column
+- Length and anonymity: Submission Facts. The first 12 pages present the contribution and the main arguments
 
 **Content expectations:**
 - Learning theory, computational learning theory, statistical learning theory
@@ -436,8 +449,7 @@ If the paper would not exist without a specific dataset and scientific question,
 - Proofs should be complete
 
 **Submission specifics:**
-- Submit via EasyChair or CMT
-- Anonymous review
+- Submit via OpenReview; a new profile without an institutional email can wait two weeks for approval
 
 ## Biostatistics
 
@@ -481,23 +493,20 @@ If the paper would not exist without a specific dataset and scientific question,
 
 ## Other Applied Statistics Journals
 
-These are application-paper venues with their own specializations. They share core expectations with AOAS and JASA ACS, with substantive problems, real data, validation, and reproducibility, but each has a domain focus.
+These are application-paper venues with their own specializations. They share core expectations with AOAS and JASA ACS, with substantive problems, real data, validation, and reproducibility, but each has a domain focus. Their submission rules: Submission Facts.
 
 ### Statistics in Medicine (Wiley)
 - Medical statistics applications
 - Broader scope than Biostatistics (includes more methodology with medical motivation)
-- Typical length: 15-25 pages
 
 ### Journal of Computational and Graphical Statistics (JCGS)
 - Methods with computational or visualization emphasis
 - Application paper track exists; methodology with strong computational implementation also fits
 - Software/reproducibility especially important
-- Typical length: 20-30 pages
 
 ### Journal of Agricultural, Biological, and Environmental Statistics (JABES)
 - Applications in agriculture, biology, environment, ecology
 - Domain-specific data structures (spatial, longitudinal, ecological)
-- Typical length: 15-25 pages
 
 ### Annals of Applied Probability (AAP)
 - Probability-driven applications
@@ -510,10 +519,7 @@ When in doubt, check the journal's recent issues to confirm fit before submissio
 **Publisher:** European Mathematical Society (EMS)
 
 **Formatting:**
-- EMS journal style
-- Author-year or numeric citations (check current guidelines)
-- No strict page limit
-- Single column format
+- EMS journal style, single column. Whether citations are author-year or numeric: not checked. Length: Submission Facts
 
 **Content expectations:**
 - Mathematical foundations of statistics and machine learning
@@ -550,7 +556,7 @@ Before submission, verify:
 
 - [ ] Venue-specific LaTeX template is correctly applied
 - [ ] Citation style matches venue requirements (author-year vs numeric)
-- [ ] Page length is within venue norms
+- [ ] Page length, abstract length, anonymity and the statement on AI use follow the Submission Facts of the venue, read again on its live page
 - [ ] All theorems have complete proofs (main + supplement)
 - [ ] Assumptions are stated, labeled, and discussed
 - [ ] Rate comparisons with prior work are explicit

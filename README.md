@@ -23,7 +23,7 @@ The skills support three paper types with distinct section structure and theory 
 
 ## Shared References
 
-Located in `stat-shared-references/`. These are reusable across the four skills.
+Located in `stat-shared-references/`. The six skills share them.
 
 | File | What it covers |
 |---|---|
@@ -35,15 +35,16 @@ Located in `stat-shared-references/`. These are reusable across the four skills.
 | `stat-application-writing.md` | Application paper structure (data-first narrative), §2 Data and Background, §6 Application section, validation, domain interpretation |
 | `stat-positioning-and-claims.md` | Positioning audit, technical claim strength audit, `CLAIM_SUPPORT_MAP.md` artifact, literature search protocol, common overclaim patterns |
 | `stat-codex-dialogue.md` | Dialogue discipline for Codex MCP reviews: discuss until convergence rather than apply wholesale; when to accept, when to push back, when to log disagreement |
-| `stat-latex-audit.md` | Template conformance (documentclass, packages, font, line spacing, margins, bibliography style, venue-required blocks) and LaTeX integrity (undefined refs, undefined citations, missing images, log warnings, cross-file references) |
+| `stat-latex-audit.md` | How to run `latex_audit.py` and read its report: what it checks in every paper, what it measures for JASA, what it leaves to a reader |
 | `stat-reproducibility-audit.md` | Code, data, simulation reproducibility, and submission statements per Big Four expectations; per-venue table (JASA ACC, JRSS-B data/code policy, Biometrika code supplement, AOAS replication, Biostatistics D/C/R kite-marks); audit checklist and common failure modes |
 | `stat-notation-audit.md` | Three layers covering symbols, acronyms and terminology, including topic-specific usage and new method names. |
-| `stat-venue-checklists.md` | Per-venue formatting, supplement, anonymity, AI disclosure, alt text, reproducibility rules with `Last checked` dates |
+| `stat-venue-checklists.md` | One table of submission facts (length, abstract, review, statement on AI use), each marked as rule, advice, house rule, not stated or not checked; what was checked has its source and the date it was read. The other files point to it. Then per-venue formatting, supplement, alt text and reproducibility |
 | `stat-review-routing.md` | Coarse, human-facing map from a review finding to the owner skill, artifact, and first action. Normalizes the first handoff only; `scripts/routing_lint.py` checks that every named skill/artifact exists |
 
 ## Deterministic tooling
 
-Mechanical checks live in tested Python (`stat-shared-references/scripts/`, stdlib only)
+Mechanical checks live in tested Python (`stat-shared-references/scripts/`, standard library
+only; to measure a PDF, `latex_audit.py` also needs the optional package `pymupdf`)
 so the skill bodies stay focused on judgment. Every script separates **mechanical**
 findings, which affect the exit code, from **heuristic** ones, which never do. A script
 may flag a candidate; it may not certify correctness it cannot actually check — that
@@ -51,13 +52,14 @@ guard is what keeps a green run from being mistaken for a verified manuscript.
 
 | Script | Checks | Exit code |
 |---|---|---|
-| `latex_audit.py` | Template conformance, `\ref`↔`\label`, natbib `\cite` family and `\nocite`↔every `\bibliography{}` `.bib` / `thebibliography` `\bibitem` / compiled `.bbl` (v1.3.0), image existence, abstract word count, compile-log scan, cross-file reference leaks, duplicate bib keys | 1 on mechanical failure |
-| `stat_consistency.py` | GRIM / GRIMMER / statcheck-style numeric consistency of reported statistics, plus the model-conditional `mcse_blocks` check for Monte Carlo tables | 1 on inconsistency |
-| `bound_terms_check.py` | Term-level check of a simulated bound (envelope, term reconciliation, per-term level and form, exponents, shares); mechanical half of `theory-simulation` Step 1C′, imports `stat_consistency`; `--selftest` | 1 on failed check |
+| `latex_audit.py` | Every paper: `\ref`↔`\label` (cleveref lists, `xr`), citations (natbib, biblatex, multibib, bibunits)↔the reference list of the same compilation, required `.bib` fields as the BibTeX or biblatex manual gives them, input and image files, references across files, duplicate keys, errors and warnings in both logs. JASA profiles: class, packages, abstract length, and in the PDF page count, paper, margins, lines per page, and the type size and spacing of every page but the first and the one with the abstract, which the report names (without a PDF, only what the source states). A PDF, log or `.aux` older than a file of the paper is not used. It never runs TeX; its report lists what it did not check (v1.7.0) | 1 on mechanical failure, 2 on a wrong call |
+| `stat_consistency.py` | GRIM / GRIMMER for integer scores and statcheck-style recomputation of p-values, with the printed decimals as the rounding interval. Adjusted p-values are recomputed for Bonferroni and Šidák, and for Holm, Hochberg, BH and BY when the whole family is given; a single stepwise p-value is only compared with a bound. The model-conditional `mcse_blocks` check covers Monte Carlo tables. What cannot be settled gives the gate REVIEW, not PASS | 1 on inconsistency, 2 on unusable input |
+| `bound_terms_check.py` | Term-level check of a simulated bound (envelope with the Monte Carlo error of both sides, tightness, term reconciliation, per-term level and form, exponents, shares); mechanical half of `theory-simulation` Step 1C′, imports `stat_consistency`; `--selftest` | 1 on failed check |
 | `routing_lint.py` | Every owner skill and artifact named in `stat-review-routing.md` exists (referential integrity only, never routing correctness) | 1 on dangling reference |
 | `review_regression.py` | Canonical concerns (`CS#`/`PW#`/`TR#`/theorem labels) raised in a prior `MOCK_REVIEW.md` are still dispositioned in the current one | 1 on a silently dropped concern |
-| `cache_queue_lint.py` | Citation verification floor in `cited_results.lock.md`: high-stakes rows at `independently_checked`, `attribution` rows (credit for a re-proved result) at `source_checked` (`independently_checked` at sign-off); inbox backlog as WARN | 1 on a below-floor gated row |
-| `prose_metrics.py` | Prose profile of a manuscript's main text (abstract and introduction length, paragraph and sentence length, commentary after results, punctuation, filler, hype and `we` rates, sentence-initial connectives) compared with the p10–p90 bands of 16 recent Big Four papers in `exemplar_prose_bands.json`; values outside a band are candidates for review, never errors | always 0 (2 on a missing file) |
+| `cache_queue_lint.py` | Citation verification floor in `cited_results.lock.md`: while drafting, high-stakes rows at `independently_checked` and `attribution` rows (credit for a re-proved result) at `source_checked`; with `--require-signed`, the sign-off floor of every purpose. Only the row in force counts: a later row for the same site, reference and purpose supersedes the earlier one, and `replaces:` retires another purpose. Inbox backlog as WARN | 1 on a row in force below its floor or a manifest it cannot read, 2 on a wrong call |
+| `tex_theorems.py` | Library, the same file in both repositories: which environments state results, what the title of a proof names, printed numbers through the `.aux` | n/a |
+| `prose_metrics.py` | Prose profile of a manuscript's main text (abstract and introduction length, paragraph and sentence length, commentary after results, punctuation, filler, hype and `we` rates, sentence-initial connectives) compared with the p10–p90 bands of 16 recent Big Four papers in `exemplar_prose_bands.json`; values outside a band are candidates for review, never errors | 0 when the paper was measured, 2 on a wrong call or an unusable file |
 
 Theory papers built from proof packages also pass `proof_architecture_check.py` (from
 `stat-theory-skills`) before drafting (`stat-paper-write` Step 2.6). The check covers
@@ -69,7 +71,7 @@ the script builds the worklist, and `stat-positioning-and-claims.md` owns the ac
 verification of every **load-bearing** citation — all of them, not a sample.
 
 ```bash
-python -m unittest discover -s tests -p "test_*.py"
+python3 -m unittest discover -s tests -p "test_*.py"
 ```
 
 The sibling [`stat-theory-skills`](https://github.com/gyf9712/stat-theory-skills) repo
@@ -77,8 +79,7 @@ ships `skill_lint.py`, which checks that every file reference in a `SKILL.md` re
 in the *installed* layout. Run it against this repo too:
 
 ```bash
-python ../stat-theory-skills/stat-shared-references/scripts/skill_lint.py \
-    --skills-dir . --shared-dir stat-shared-references --install-root ~/.claude/skills
+python3 ../stat-theory-skills/stat-shared-references/scripts/skill_lint.py --skills-dir . --shared-dir stat-shared-references --install-root "$HOME/.claude/skills"
 ```
 
 ## Maintenance
@@ -97,9 +98,9 @@ re-growing, and the method for testing a rewritten one.
   route, write an `EXPECT.md`, run the skill in a **fresh context** three times, check
   mechanically, and pass at ≥ 2 of 3 with no forbidden failure.
 
-Current status against the budgets: `stat-theory-polish` (173), `stat-mock-review` (204) and
-`stat-paper-writing` (585) are inside; `stat-polishing` (799) sits at the edge; `stat-paper-plan`
-(844) and `stat-paper-write` (1237) are over and are the next compression targets.
+Current status against the budgets: `stat-theory-polish` (226), `stat-mock-review` (209) and
+`stat-paper-writing` (578) are inside; `stat-polishing` (799) sits at the edge; `stat-paper-plan`
+(849) and `stat-paper-write` (1197) are over and are the next compression targets.
 
 ## Design Philosophy
 
@@ -127,7 +128,7 @@ This matters in practice: Codex is reliably right on AI-template detection, vagu
 /stat-paper-plan
     builds PAPER_PLAN.md, PRIOR_WORK_MATRIX.md, TECHNICAL_RISK_REGISTER.md
                 ↓
-/paper-figure
+figures (stat-figure-design.md)
     EDA figures, simulation tables, rate comparison plots
                 ↓
 /stat-paper-write
@@ -135,10 +136,10 @@ This matters in practice: Codex is reliably right on AI-template detection, vagu
     handles main/supplement separation per venue,
     runs positioning + claim audit before cross-review
                 ↓
-/paper-compile
-    compiles main paper and supplement (independent PDFs for a separate supplement)
+compile and latex_audit.py
+    main paper and supplement (independent PDFs for a separate supplement)
                 ↓
-/auto-paper-improvement-loop  (with Codex MCP)
+review and revision  (with Codex MCP)
     Round 1 Claude internal review and fix
     Round 2 Codex external review and fix
                 ↓
@@ -151,6 +152,7 @@ These skills are designed for [Claude Code](https://claude.com/claude-code). Pla
 
 ```bash
 git clone https://github.com/gyf9712/stat-writing-skills.git
+mkdir -p ~/.claude/skills
 cp -r stat-writing-skills/stat-* ~/.claude/skills/
 cp stat-writing-skills/STAT_SKILLS_ROADMAP.md ~/.claude/skills/
 ```

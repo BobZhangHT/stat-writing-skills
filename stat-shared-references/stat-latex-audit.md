@@ -4,63 +4,72 @@ Use this reference when interpreting findings from the mechanical LaTeX audit, w
 
 ## The script does the mechanical work
 
+Compile the paper, then run this in the folder of `main.tex`:
+
 ```bash
-python ../stat-shared-references/scripts/latex_audit.py \
-  --main main.tex \
-  --supplement supplement.tex \
-  --supplement-mode separate-self-contained \
-  --venue jasa \
-  --md-out audit/LATEX_AUDIT_REPORT.md
+python3 "$HOME/.claude/skills/stat-shared-references/scripts/latex_audit.py" --main main.tex --venue jasa --md-out audit/LATEX_AUDIT_REPORT.md
 ```
+
+An appendix that `main.tex` inputs is read with it. A supplement that compiles by itself is compiled too, and named:
+
+```bash
+python3 "$HOME/.claude/skills/stat-shared-references/scripts/latex_audit.py" --main main.tex --supplement supplement/supplement_main.tex --supplement-mode separate-self-contained --venue jasa --md-out audit/LATEX_AUDIT_REPORT.md
+```
+
+Only JASA has a venue profile: `jasa`, `jasa-acs-short` for an ACS short communication, `jasa-review` for the Reviews section. For another venue leave `--venue` out and check the page by hand against `stat-venue-checklists.md`.
+
+The script never runs TeX. It measures the PDF next to the main file (`--pdf` names another one), provided `pymupdf` is installed (`python3 -m pip install pymupdf`) and no file of the paper was edited after that PDF: the sources, the paper's own class and style files, the `.bib` files, the figures, and what `main.fls` lists. The logs and the `.aux` files have to be as recent. Without such a PDF it judges only what the source states. Type size and line spacing are judged on every page but the first and the one with the abstract, which the class sets. The report lists these pages under "Not checked": read them yourself, also where the introduction begins on them.
+
+**Exit code 0 means that nothing failed among what was checked.** The report opens with "Not checked", which the command line prints too. Check those items by hand before you call the paper clean.
 
 The script is authoritative for these mechanical checks:
 
 | Check | Mechanical? | Where |
 |---|---|---|
-| Template conformance (documentclass, packages, spacing, geometry, citation policy) | Yes | venue profile in `latex_audit_rules.py` |
-| Abstract word count against venue range | Yes | venue profile |
-| `\ref` resolves to a `\label` in the same compilation unit | Yes | follows `\input{}` / `\include{}` |
-| Keys of every natbib citation command (`\cite`, `\citet`, `\citep`, `\citealt`, `\citealp`, `\citeauthor`, `\citeyear`, `\Citet`, ...) match entries in every `.bib` named by `\bibliography{a,b}` (main and supplement), inline `\bibitem` keys, or the compiled `.bbl` | Yes | `.bbl` read only when a named `.bib` is missing; a `separate-self-contained` supplement needs its own entries; flags unused entries (bib bloat), with `\nocite` keys and `\nocite{*}` counted as used; an undefined `\nocite` key is a `WARN` |
-| BibTeX entry completeness for required fields | Yes | per entry type |
-| Duplicate BibTeX keys | Yes | `WARN`; BibTeX silently keeps one |
+| Venue format: class, type size, line spacing, paper size, page count, margins | Yes | venue profile in `latex_audit_rules.py`. The rule is the page the journal asks for, so any way of producing it passes, the journal's own template included. In the PDF, pages whose text is smaller or closer than the rest are named. From the source alone: class, type size, paper, the line stretch that covers most of the text, and margins given to `geometry` |
+| Abstract word count against the venue's maximum | Yes | venue profile |
+| Every `\input`, `\include`, `\import` and `\subfile` names a file that LaTeX finds | Yes | `FAIL`: what is inside was not audited |
+| `\ref` resolves to a `\label` in the same compilation unit | Yes | `\cref{a,b}` lists taken apart; a macro of the paper that hands a key on counts as the command it calls; labels imported with `\externaldocument` (xr) count; text inside `\iffalse`, `comment` and verbatim blocks does not |
+| Every key of a natbib or biblatex citation command has an entry | Yes | in the `.bib` files that this compilation names, or as a `\bibitem`; the compiled `.bbl` stands in only for a `.bib` that is absent, with a `WARN`. A `separate-self-contained` supplement and each list of `multibib` need their own entries. A key that differs only in letter case is a `WARN` with BibTeX and a `FAIL` with biber; an undefined `\nocite` key is a `WARN`; entries never cited make one `WARN` with their number |
+| Required fields of the entries the paper cites | Yes | per entry type, as the manual of BibTeX or biblatex states them, with the fields of `crossref` and, in biblatex, `xdata`; an article with a `note` in place of its `journal` is a `WARN`. An abbreviation such as `journal = jacm` counts only where the bibliography style defines it |
+| Duplicate BibTeX keys, entries without a closing brace | Yes | duplicates `WARN`: BibTeX silently keeps the first |
 | Preprint / venue-upgrade and non-standard-year flags on cited entries | No (heuristic) | `CANDIDATE` worklist; verification is owned by `stat-positioning-and-claims` |
 | AI-tell cues: em-dashes past one per document, empty connectives, watchwords (outside comments, tables and verbatim) | No (heuristic) | `CANDIDATE` with file and line; the rates against published papers come from `prose_metrics.py` |
 | Defensive-prose cues: disclaimed claims, negation before the point, reading guards, emphatic asides, draft history (same masked prose) | No (heuristic) | `CANDIDATE` with file and line; sorted by "Defensive Prose" in `stat-style-discipline.md` |
-| `\includegraphics` paths exist on disk | Yes | resolves common extensions and the `figures/` convention |
-| Cross-file ref leaks (main ↔ supplement under `separate-self-contained`) | Yes | the canonical JASA / AoS / Biometrika / JRSS-B bug class |
-| Compile log scan (undefined refs, citations, multiply-defined labels, missing files, overfull boxes) | Yes | parses `main.log` or `logs/main.compile.log` |
+| `\includegraphics` names a file that LaTeX finds | Yes | resolves common extensions and the `\graphicspath` in force at the figure |
+| Cross-file ref leaks (main ↔ supplement under `separate-self-contained`) | Yes | the canonical JASA / AoS / Biometrika / JRSS-B bug class; references through `\externaldocument` are an `INFO` |
+| Logs of the main file and the supplement: TeX errors, no output, missing files, undefined references and citations, labels defined twice, overfull boxes | Yes | the last run in the newer one of `<name>.log` and `logs/<name>.compile.log` |
 
 The script splits findings explicitly:
 
 - **Mechanical** (`PASS` / `FAIL` / `WARN` / `INFO`): affects exit code.
 - **Heuristic** (`CANDIDATE` / `REVIEW`): never affects exit code.
 
-Exit code `0` only when mechanical `FAIL = 0`. Treat `CANDIDATE` findings as review prompts, not verdicts.
+Treat `CANDIDATE` findings as review prompts, not verdicts. One defect is one finding: a missing key cited ten times appears once, with the file and line of its first use.
 
 This reference does not duplicate the script's check list. To see what the script audits, read `--help` and `latex_audit_rules.py`.
 
 ## When to read this file
 
 - A mechanical `FAIL` requires venue-specific interpretation (e.g., the supplement separation rule does not apply at one specific venue).
-- The audit returned all `PASS` but you suspect a real LaTeX issue the script does not cover.
+- The audit found nothing, but you suspect a real LaTeX issue the script does not cover.
 - You are setting up a venue profile and need to know what is mechanically checkable versus what should stay in prose.
-- You hit a `[VERIFY AT SUBMISSION]` item that the script intentionally does not check.
+- A venue fact is marked *advice* or *not checked* in `stat-venue-checklists.md`, so the script does not check it.
 
 ## What is mechanical and what is judgment
 
 Mechanical, owned by the script:
 
-- Pattern matching (`\documentclass`, spacing commands, package names)
-- Cross-checks (`\ref` ↔ `\label`, `\cite` ↔ `.bib`, `\includegraphics` ↔ file system)
-- Word counting against fixed venue ranges
-- Compile log warning patterns
+- The pages of the compiled PDF, or what the source states about them
+- Cross-checks (`\ref` ↔ `\label`, `\cite` ↔ `.bib`, `\input` and `\includegraphics` ↔ file system)
+- Word counting against the venue's maximum
+- Errors and warnings in the compile logs
 
 Judgment, owned by this file and the calling skills:
 
 - Whether a `FAIL` should block submission or is acceptable under a venue-specific waiver
 - Whether the right `--supplement-mode` was chosen (`separate-self-contained` vs `linked-appendix`)
 - Whether the venue profile in `latex_audit_rules.py` is current (verify against the live IFA page)
-- Whether the abstract finding reflects the venue's hard cap or a soft target
 - Whether a `WARN` for unused BibTeX entries should be cleaned up or kept (e.g., entries staged for a planned revision)
 - Resolving disagreements between the mechanical audit and the venue checklist in `stat-venue-checklists.md`
 
@@ -118,20 +127,22 @@ The script's severity grades are calibrated to submission risk, not to typograph
 
 Venue profiles live in `latex_audit_rules.py` as Python dicts. To add or refine a profile:
 
-1. Read the venue's current IFA page. Quote the rule you are encoding.
-2. Add or edit the dict entry. Keep fields declarative; no functions in the rules module.
+1. Read the venue's current instructions and its LaTeX template. Encode what the page must look like, not the commands that produce it, and record the source and the date in the profile (`source`, `checked`).
+2. Add or edit the dict entry. Keep fields declarative; no functions in the rules module. The journal's own template must pass.
 3. Bump `RULES_VERSION` (semver) when behavior changes. The audit emits a `rules_digest` automatically; the two together pin provenance.
 4. Add or update test fixtures in `tests/fixtures/latex_audit/` so the new rule is exercised at least once.
-5. Run `python -m unittest tests.test_latex_audit` to verify the suite still passes.
+5. Run `python3 -m unittest tests.test_latex_audit` to verify the suite still passes.
 
-Do not extract `[VERIFY AT SUBMISSION]` prose from `stat-venue-checklists.md` into the rules module. Config should not pretend unstable policy is deterministic.
+Only a value that the Submission Facts table of `stat-venue-checklists.md` marks as a rule goes into a profile, and a test compares the two. A house value, advice or an unchecked entry does not become a `FAIL`. The thresholds with which the script recognizes double spacing, and the width below which it warns about a margin, are its own and are marked so in the module.
 
-## What the script intentionally does not check (v1)
+## What the script does not check
 
-- Real `latexmk` integration (it parses an existing log if present; it does not invoke a TeX runtime).
-- Venue profiles beyond JASA (the architecture supports more; v1 ships JASA only as the proof-of-concept).
+- Whether the paper compiles today. It reads an existing PDF, log and `.aux`; it does not invoke TeX.
+- The page rules of any venue but JASA.
+- Files that a package reads by itself, unless `<name>.fls` lists them (`latexmk` and `pdflatex -recorder` write it), and which unit of `bibunits` cites which entry: the units share one list here.
+- Keys and file names that a macro computes, and the fields of entry types for which the manuals state none. The report names those it met.
 - Figure-title detection in Python or R source files.
-- Alt text presence, AI disclosure block presence, ACC form presence, full page-limit counting.
+- Anonymity, alt text, the AI statement and the reproducibility checklist: `stat-venue-checklists.md`.
 - Theorem-import correctness (owned by `proof-writer`'s Cited Results Audit).
 - Positioning, novelty, comparative-claim accuracy (owned by `stat-positioning-and-claims.md`).
 

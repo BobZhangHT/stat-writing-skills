@@ -1,6 +1,6 @@
 # Writing Principles for Statistics Papers
 
-Use this reference when `stat-paper-plan` needs help shaping the paper's story or when `stat-paper-write` needs stronger drafting guidance. This complements the general `../shared-references/writing-principles.md` (a different directory from `stat-shared-references/`) with statistics-specific conventions.
+Use this reference when `stat-paper-plan` needs help shaping the paper's story or when `stat-paper-write` needs stronger drafting guidance.
 
 ## Companion References
 
@@ -50,7 +50,7 @@ If you cannot write one of these, the framing is not ready:
 
 - "We establish the minimax optimal rate for estimating f under assumption class F, and propose an estimator that achieves this rate."
 - "We propose a new estimator for θ that achieves √n-consistency and asymptotic normality under weaker conditions than existing methods."
-- "We develop a hypothesis testing procedure for H₀ that controls Type I error at level α and achieves power 1 against alternatives separated by Δ ≥ n^{-r}."
+- "We develop a hypothesis testing procedure for H₀ that controls Type I error at level α and has power tending to one whenever the separation Δ_n satisfies Δ_n / r_n → ∞, with r_n = [the separation rate proved]."
 - "We introduce a computationally efficient method for X that maintains the statistical optimality of the oracle procedure while running in O(n log n) time."
 
 ### Audience Awareness
@@ -198,12 +198,7 @@ Most statistics reviewers read:
 5. Verification: simulation or data confirmation
 6. Implication: what this enables or resolves
 
-**Venue-specific length norms** (verify against `stat-venue-checklists.md`):
-- JASA T&M and JASA ACS: **at most 200 words** (ASA style guide). Longer abstracts (300-400 words) are common in drafts but should be cut before submission. Two cuts that usually work: drop the second motivating paragraph (the introduction carries that material), and merge the result-and-implication sentences.
-- AOS, Bernoulli, EJS (IMS): 150-200 words is typical; the IMS template uses a short, dense abstract.
-- AOAS: 150-250 words; the substantive finding must be named.
-- Biometrika: very short, often 100-150 words; the abstract is part of the journal's compressed style.
-- COLT, ALT: 150-300 words; the technical result should be stated.
+**Length**: the venue's limit is in the Submission Facts table of `stat-venue-checklists.md`; what recent papers use is in `stat-exemplar-calibration.md` (Biometrika is the shortest). Two cuts usually bring a draft of 300 to 400 words within the limit: drop the second motivating paragraph, which the introduction carries, and merge the result-and-implication sentences. For AOAS the abstract names the substantive finding; for COLT and ALT it states the technical result.
 
 ### Methodology Paper Abstract (5-6 sentences)
 
@@ -272,7 +267,7 @@ Most recent Big Four papers state contributions in prose, often with parallel op
 
 Good (theory/methodology):
 - We establish the minimax optimal rate of convergence O(n^{-2s/(2s+d)}) for estimating f ∈ F_{s,d} and show that our kernel estimator achieves this rate adaptively.
-- We prove that the proposed test has exact asymptotic level α and is consistent against all fixed alternatives, with power approaching 1 at rate n^{-1/2}.
+- We prove that the proposed test has asymptotic level α, is consistent against every fixed alternative, and has power tending to one along local alternatives of larger order than n^{-1/2}.
 - We develop an ADMM algorithm that solves the optimization in O(np) time per iteration and prove convergence to a stationary point.
 
 Good (application):
@@ -354,7 +349,7 @@ Assumptions should be:
 \begin{assumption}[Smoothness]\label{ass:smoothness}
 The regression function $f_0$ belongs to the Sobolev ball 
 $\mathcal{W}^{s,2}(L) = \{f : \sum_{|\alpha| \leq s} \|\partial^\alpha f\|_2 \leq L\}$
-for some $s > d/2$ and $L > 0$.
+for some integer $s > d/2$ and $L > 0$.
 \end{assumption}
 ```
 
@@ -436,7 +431,7 @@ Every simulation must specify:
 - Distribution of errors: $\varepsilon \sim$ what?
 - True parameter values or functions
 - Sample sizes: multiple (e.g., n = 100, 500, 2000)
-- Number of replications: typically 500-1000
+- Number of replications: from the precision the main metric needs. An estimated proportion $p$ has standard error $\sqrt{p(1-p)/B}$
 
 ### Essential Elements
 
@@ -445,7 +440,7 @@ Every simulation must specify:
 3. **Comparison methods**: 3-5 existing methods (not just the oracle)
 4. **Relevant metrics**: MSE, coverage, power, computation time
 5. **Standard errors**: from Monte Carlo replications
-6. **Rate verification**: log-log plots of error vs n to verify theoretical rates
+6. **Rate verification**, when a simulation is to support a rate: the design for that kind of claim (`rate-verification-designs.md`)
 
 ### Table Format
 
@@ -548,8 +543,8 @@ Prefer:
 | No standard errors | Report Monte Carlo standard errors |
 | Missing comparison methods | Include 3-5 established alternatives |
 | DGP designed to favor proposed method | Include adversarial/challenging DGPs |
-| No rate verification | Add log-log plots of error vs n |
-| Unstated number of replications | Always state (typically 500-1000) |
+| A rate in several quantities is called verified although only $n$ varied, or the ratio in the rate was held fixed | Vary every quantity in the rate and compare the error with the rate itself (`rate-verification-designs.md`) |
+| Unstated number of replications | Always state it; choose it from the precision the main metric needs |
 
 ### Writing Mistakes
 

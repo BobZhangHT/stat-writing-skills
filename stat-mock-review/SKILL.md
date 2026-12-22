@@ -115,7 +115,7 @@ Before finalizing the rescue plan for a Big Four submission with data, code, or 
 
 ### Step 1: Read the manuscript end-to-end, from the compiled PDF
 
-Read the typeset article, not the sources. An AE reads what the submission system delivered, and figure legibility at print size, a table running past the margin, the real page count, the density of displays on the page, and an abstract that overruns are all systematically invisible in `main.tex`. Compile first (`latex_audit.py --compile auto` already does this for its mechanical checks), and open the sources only to locate something the PDF shows. If no trustworthy PDF can be produced, say so in the report header as `source-only review` — a limitation the reader needs, not a detail to omit.
+Read the typeset article, not the sources. An AE reads what the submission system delivered, and figure legibility at print size, a table running past the margin, the real page count, the density of displays on the page, and an abstract that overruns are all systematically invisible in `main.tex`. Compile first (`latexmk -pdf`), and open the sources only to locate something the PDF shows. For JASA, the audit of `../stat-shared-references/stat-latex-audit.md` then measures page count, type size, spacing, paper and margins in the fresh PDF. It holds no page rules for other venues: count the pages yourself and compare the format with Submission Facts in `../stat-shared-references/stat-venue-checklists.md`. If no trustworthy PDF can be produced, say so in the report header as `source-only review` — a limitation the reader needs, not a detail to omit.
 
 Read the abstract, introduction, methodology, theorems, simulations, application section, and discussion in order. Take notes on three things only:
 
@@ -127,7 +127,7 @@ Do not edit, do not annotate, do not check citations on this pass. The job is to
 
 ### Step 2: Identify the target venue and recent comparable papers
 
-Read `../stat-shared-references/stat-venue-checklists.md` for the target venue. Identify one to three recent papers from the venue (last 1-2 years, same paper type) and skim their abstracts and introductions. The mock review compares this manuscript with those papers, not with a generic Big Four standard. For length and prose profile, run `../stat-shared-references/scripts/prose_metrics.py --bands` with `--venue` (omit it outside AoS, JRSS-B, JASA and Biometrika for the pooled comparison) instead of estimating from memory.
+Read `../stat-shared-references/stat-venue-checklists.md` for the target venue. Identify one to three recent papers from the venue (last 1-2 years, same paper type) and skim their abstracts and introductions. The mock review compares this manuscript with those papers, not with a generic Big Four standard. For length and prose profile, run `python3 "$HOME/.claude/skills/stat-shared-references/scripts/prose_metrics.py" --main main.tex --bands "$HOME/.claude/skills/stat-shared-references/exemplar_prose_bands.json" --venue JASA` instead of estimating from memory, with the paper's own root file and `--venue` AoS, JRSS-B, JASA or Biometrika (omit it elsewhere for the pooled comparison).
 
 ### Step 3: Run the positioning and claim audit
 
@@ -137,7 +137,7 @@ Check the paper's central terms with Layer 3 of `../stat-shared-references/stat-
 
 For theory and methodology papers, also run the assumption load-bearing audit in `../stat-shared-references/assumption-loadbearing-audit.md` against each load-bearing assumption of the main theorems. Here the tests carry an **AE-consequence** reading, not a proof-severity one: an assumption that pre-empts the paper's sold central difficulty (test T3) or assumes the exact verification target (test T2) is a Section 2 (fatal) or Section 3 (major) concern by centrality, even when the proof itself is correct. A correct theorem that assumes away its own selling point is precisely the concern an AE raises. Do not manufacture this concern for a clean conditional theorem — proof length is not evidence, and absence of a finding is expected.
 
-For every claim that names a specific theorem or rate of a cited paper, resolve it to the project's `papers/<project>/cited_results.lock.md` and the global literature cache. Schema and protocol in `../stat-shared-references/citation-purpose-protocol.md` (gate matrix) and the `literature-cache-protocol.md` router (shipped by `stat-theory-skills`, installed in `~/.claude/skills/stat-shared-references/`). If the cache root does not exist, treat every cited result as unverified at cache level and say so; if the project has no lock manifest, report that instead of running the linter below. A fatal-or-major mock-review concern that depends on a specific theorem requires `independently_checked` verification floor; a lower state demotes the concern to a verification-request pending item rather than a load-bearing finding. Run the floor check mechanically before writing the concerns section: `python ../stat-shared-references/scripts/cache_queue_lint.py --lock papers/<project>/cited_results.lock.md` — any FAIL row is a submission-readiness problem in its own right and belongs in the report, not only in the rescue plan.
+For every claim that names a specific theorem or rate of a cited paper, resolve it to the project's `papers/<project>/cited_results.lock.md` and the global literature cache. Schema and protocol in `../stat-shared-references/citation-purpose-protocol.md` (gate matrix) and the `literature-cache-protocol.md` router (shipped by `stat-theory-skills`, installed in `~/.claude/skills/stat-shared-references/`). If the cache root does not exist, treat every cited result as unverified at cache level and say so; if the project has no lock manifest, report that instead of running the linter below. A fatal-or-major mock-review concern that depends on a specific theorem requires `independently_checked` verification floor; a lower state demotes the concern to a verification-request pending item rather than a load-bearing finding. Run the floor check mechanically before writing the concerns section: `python3 "$HOME/.claude/skills/stat-shared-references/scripts/cache_queue_lint.py" --lock "papers/<project>/cited_results.lock.md"` — any FAIL row is a submission-readiness problem in its own right and belongs in the report, not only in the rescue plan.
 
 This step is **read-only** with respect to the lock manifest. The mock review does not append rows. If a fatal-or-major concern references a citation site not yet in the lock manifest, that itself is flagged as a gap requiring the upstream skill (stat-paper-write or proof-repair) to add the row before submission. The mock-review report's Rescue Plan (Section 7) lists missing lock entries as `Effort: small / Recoverability: high` items.
 
@@ -160,15 +160,18 @@ If the project has these artifacts from `stat-paper-plan` and `stat-paper-write`
 If a prior `MOCK_REVIEW.md` exists for this manuscript (a revise-and-resubmit, or a later cycle in an iterative polish), copy it to `MOCK_REVIEW.prev.md` before overwriting, then run:
 
 ```bash
-python ../stat-shared-references/scripts/review_regression.py \
-    --prior MOCK_REVIEW.prev.md --current MOCK_REVIEW.md
+python3 "$HOME/.claude/skills/stat-shared-references/scripts/review_regression.py" --prior MOCK_REVIEW.prev.md --current MOCK_REVIEW.md
 ```
 
 The script keys on the **canonical IDs** the reviews cite (CS#, PW#, TR#, theorem / assumption labels) — never review-local numbering, which the model can silently renumber across cycles. It flags any prior canonical concern absent from the current review. For each flagged ID, add a disposition line to Section 0 (resolved / still-open / regressed). The check detects "not mentioned," not "not resolved": confirming a concern is genuinely fixed is judgment, not something the script certifies. On a first-cycle review there is no prior file and this step is skipped.
 
 ### Step 6: Optional Codex second-pass
 
-For high-stakes submissions, send `MOCK_REVIEW.md` and the manuscript to Codex MCP for an independent AE-style verdict. Pin `model: gpt-6.3-astra` with `model_reasoning_effort: medium` on the first call (`../stat-shared-references/stat-codex-dialogue.md`). The prompt should ask Codex to write its own Sections 2, 3, 6, and 7 without seeing the author's version; agreement between the two versions is the signal.
+For high-stakes submissions, get an independent AE-style verdict from Codex MCP. Pin `model: gpt-6.3-astra` with `model_reasoning_effort: medium` on the first call (`../stat-shared-references/stat-codex-dialogue.md`). The second reading is independent only when it cannot see the first:
+
+1. Send the manuscript, the venue, the paper type, and the format of Sections 2, 3, 6, and 7. Say nothing about your own concerns or verdict, and run the call in a folder that holds only the manuscript, because Codex can open whatever lies beside it, `MOCK_REVIEW.md` included.
+2. Save its answer, then compare. A fatal or major concern that both versions raise is the strongest signal; one that only a single version raises is checked against the manuscript.
+3. Discuss the differences through `mcp__codex__codex-reply`. Only this step shows Codex your version.
 
 The Codex pass follows the dialogue principle in `../stat-shared-references/stat-codex-dialogue.md`. The verdict is not Codex's to dictate; the author evaluates each Codex concern and decides accept, push back, or log disagreement.
 

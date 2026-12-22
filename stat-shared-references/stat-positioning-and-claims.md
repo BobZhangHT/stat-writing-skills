@@ -101,11 +101,11 @@ For any claim with `Status = UNVERIFIED` or for any claim where the supporting `
 Search strategy:
 
 0. **Cache-consult first** (mandatory). Read the durable literature cache at `~/.claude/literature_cache/`. The protocol is the `literature-cache-protocol.md` router, shipped by `stat-theory-skills` and installed beside this file in `~/.claude/skills/stat-shared-references/` (its Minimum Load Map identifies which companion files to load). For positioning audits, the typical loads are the router plus `citation-purpose-protocol.md` (the audit's purpose is `benchmark_claim` for "first-to" / "improves on" claims, `lineage_positioning` for "we extend the line of", `comparative` for "we relax their X assumption"). Cache hits at `independently_checked` are admissible as positioning evidence without a fresh fetch. **If the cache root or the router does not exist**, the claim check still runs: do not create the cache, write `cache absent` in the Literature Support column beside the sources read, treat every claim as a cache miss and verify it by the fresh search in items 1 to 4, and say in the output that no cache was available.
-1. Start with the closest paper from `PRIOR_WORK_MATRIX.md` and follow its forward citations through Semantic Scholar (use the `/semantic-scholar` skill or `arxiv` skill where applicable).
+1. Start with the closest paper from `PRIOR_WORK_MATRIX.md` and follow its forward citations through Semantic Scholar.
 2. Search for the specific claim language: "minimax sparse GLM heavy-tail", "robust regression sub-exponential design", etc. Use precise terms, not generic ones.
-3. Check at least three sources: Semantic Scholar, arXiv, and DBLP. For statistics papers, also check MathSciNet when accessible.
+3. Check at least three sources: Semantic Scholar, arXiv, and DBLP. For statistics papers, also check MathSciNet when accessible. On arXiv, search the last 24 months by the topic, by the claim itself, and by the authors of the closest papers: a competing result is often a preprint for more than a year before a journal prints it.
 4. Read the abstracts of the top candidates; read the relevant section of any paper whose abstract looks close.
-5. Record what you found in the Literature Support column. For every new paper fetched, write a cache proposal to `~/.claude/literature_cache/inbox/<bibkey>.draft.md` per `cache-verification-states.md` so the next audit benefits from the work. With the cache absent, skip this write-back; the evidence lives in `CLAIM_SUPPORT_MAP.md`.
+5. Record what you found in the Literature Support column, with the queries and the date of the search, also when nothing close turned up. For every new paper fetched, write a cache proposal to `~/.claude/literature_cache/inbox/<bibkey>.draft.md` per `cache-verification-states.md` so the next audit benefits from the work. With the cache absent, skip this write-back; the evidence lives in `CLAIM_SUPPORT_MAP.md`.
 6. Update the project's `papers/<project>/cited_results.lock.md` per the ownership protocol (`cited-results-lock-protocol.md`, installed in the same shared directory). With the cache absent, leave the lock untouched, since each row's `Reference` must resolve to a cache entry: keep the sources and locators in `CLAIM_SUPPORT_MAP.md` and report the missing cache verification as an open item in the output. Positioning audit citations typically appear with purpose `benchmark_claim` ("first-to" / "improves on"), `lineage_positioning` ("we extend the line of"), or `comparative` ("we relax their X assumption"). The audit writes new rows; it does not edit existing ones (append-only discipline). If a row at a lower verification level exists for the same citation site, the audit can add a new row at the higher level — the older row remains as historical record.
 
 If the search returns no close prior work, the claim "first to" is plausible but still subject to risk. Note in `Status` as SUPPORTED with the qualification "no close prior work identified by [date]" and reduce the strength of language slightly: "to the best of our knowledge" rather than "we are the first to".
@@ -171,12 +171,11 @@ When the paper is submitted, archive the `CLAIM_SUPPORT_MAP.md` snapshot alongsi
 
 ## Literature Search Tools
 
-Use the existing skill ecosystem.
+Web search and the public services below are enough; no other skill is needed.
 
-- `/arxiv` for preprint search and download
-- `/semantic-scholar` for forward and backward citation traversal, abstract retrieval, TLDR
-- `/research-lit` for synthesis across multiple papers
-- `/novelty-check` for the focused question "has this been done"
+- arXiv (search page or API) for preprints
+- Semantic Scholar for forward and backward citations and abstracts
+- Crossref for the published version and its bibliographic details
 - `mcp__codex__codex` for a senior-statistician opinion on positioning gaps when search alone is inconclusive
 
 For statistics-specific searches:
@@ -184,7 +183,7 @@ For statistics-specific searches:
 - MathSciNet is the canonical source for mathematical statistics; if accessible, prefer it over Semantic Scholar for theorem-level matching.
 - DBLP indexes computer science and statistics conferences; useful for COLT, ALT, NeurIPS-style theory.
 - Project Euclid hosts IMS journals (AoS, EJS, Bernoulli, AOAS).
-- Wiley Online Library hosts JRSS-B, Statistics in Medicine.
+- Oxford Academic hosts JRSS-B, Biometrika and Biostatistics; Wiley Online Library hosts Statistics in Medicine.
 
 When in doubt about a recent paper from the last two years, ask Codex with `mcp__codex__codex` and a specific question; senior-statistician judgment fills the gap when search returns nothing close.
 
@@ -207,7 +206,7 @@ The Codex review of a fresh draft tends to surface the same set of failure modes
 
 | Failure mode | Diagnostic | Fix |
 |--------------|------------|-----|
-| "Minimax optimal" without matching lower bound | Theorem 2 is only upper bound | Either prove a lower bound, cite one, or replace "optimal" with "rate-adaptive" |
+| "Minimax optimal" without matching lower bound | Theorem 2 is only upper bound | Prove a lower bound, cite one for the same loss and a class that Theorem 2 covers, or drop "optimal" and state the rate that is proved. "Rate-adaptive" is no weaker substitute: adaptivity is a separate claim with its own proof |
 | "Tight" without proof of tightness | Constants might be loose | Replace with "achieves rate O(...)"; explicit tightness requires a matching lower bound |
 | "Efficient" without specifying efficiency notion | What kind of efficiency? | Specify: information-theoretic, semiparametric (Bickel et al. 1993 sense), asymptotic relative efficiency to a named comparator |
 | "Robust" without specifying what is being broken | Robust to what? | Specify: heavy tails, outliers, model misspecification, label noise. Cite the formal notion. |

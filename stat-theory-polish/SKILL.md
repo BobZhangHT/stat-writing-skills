@@ -90,7 +90,8 @@ again from the backup, or the inventory cannot be made complete, the affected wo
 **1. Index and trace.** Run `proof_index.py` on the snapshot for the inventory and the proof
 attribution: on each document alone when the supplement is separate (a label reused in the other
 document can hide a cycle). A linked appendix gets one run: on the main file alone when it includes
-the appendix (`proof_index.py` follows `\input`), on both files when the appendix is its own file.
+the appendix (`proof_index.py` follows `\input`), on both files when the appendix is its own file. Two files
+that import each other's labels (`xr` package) also get one run on both, and no joining by hand.
 With a separate supplement,
 then join the two inventories into one graph whose nodes carry their document (`main:`,
 `supplement:`), resolve the printed cross-references by hand ("Proof of Theorem 1 of the main
@@ -98,17 +99,17 @@ paper", "Lemma S.2"), and check the joined graph for cycles. Pick the scope: by 
 main-text result and its proof, then the supplement. Read `PROOF_ARCHITECTURE.md` if it exists.
 `proof_index.py` sees one document, so for a supplement proof titled by a printed number ignore the
 owner it guesses: `theory_polish_check.py` settles those through the fresh `.aux` files.
+Where `uv` is missing or refuses the command, write `python3` for `uv run python`. The file names are those that
+`/stat-paper-write` gives; use the paper's own.
 
-```powershell
-$SR = "$HOME\.claude\skills\stat-shared-references\scripts"   # the installed skills root
-$S = "polish_backup/<stamp>"
+```bash
 # separate supplement: one run per document
-uv run python "$SR\proof_index.py" --main $S/main.tex --json-out audit/proof_index_main.json
-uv run python "$SR\proof_index.py" --main $S/supplement.tex --json-out audit/proof_index_supplement.json
+uv run python "$HOME/.claude/skills/stat-shared-references/scripts/proof_index.py" --main "polish_backup/<stamp>/main.tex" --json-out audit/proof_index_main.json
+uv run python "$HOME/.claude/skills/stat-shared-references/scripts/proof_index.py" --main "polish_backup/<stamp>/supplement/supplement_main.tex" --json-out audit/proof_index_supplement.json
 # linked appendix included by \input: one run on the main file
-uv run python "$SR\proof_index.py" --main $S/main.tex --json-out audit/proof_index.json
+uv run python "$HOME/.claude/skills/stat-shared-references/scripts/proof_index.py" --main "polish_backup/<stamp>/main.tex" --json-out audit/proof_index.json
 # linked appendix as its own file: one run, with the mode given explicitly
-uv run python "$SR\proof_index.py" --main $S/main.tex --supplement $S/supplement.tex --supplement-mode linked-appendix --json-out audit/proof_index.json
+uv run python "$HOME/.claude/skills/stat-shared-references/scripts/proof_index.py" --main "polish_backup/<stamp>/main.tex" --supplement "polish_backup/<stamp>/supplement/supplement_main.tex" --supplement-mode linked-appendix --json-out audit/proof_index.json
 ```
 
 Before removing, merging, replacing or materially moving a result, trace its uses in both documents:

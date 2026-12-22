@@ -16,9 +16,9 @@ The journals differ in the strictness of their policy and the artifact they requ
 
 | Venue | Code availability | Data availability | Reproducibility artifact |
 |---|---|---|---|
-| JASA | Required for new methods; encouraged otherwise. ACM-style policy. | Required unless restricted; restrictions must be stated. | Author Contributions Checklist (ACC) form filled in and uploaded as supplementary material. |
+| JASA | Required for new methods; encouraged otherwise. ACM-style policy. | Required unless restricted; restrictions must be stated. | Author Contributions Checklist (ACC) with code and data, due with the invited revision. |
 | Annals of Statistics | Encouraged for new methods; required for empirical claims that depend on data. | Required for empirical claims. | No journal-level kite-mark; ACC-style narrative in the supplement is good practice. |
-| JRSS-B | Strong expectation. Code and data must be available unless restricted. New methods require reproducible simulations. | Required unless restricted. | RSS data and code policy; D/C/R-style statement in the manuscript. |
+| JRSS-B | Strong expectation. Code and data must be available unless restricted. New methods require reproducible simulations. | Required unless restricted. | Code for editors and reviewers with the submission; a public repository with a DOI before acceptance; a data and code statement in the manuscript. |
 | Biometrika | Code for new methods is expected; reproducible simulations are required. | Required unless restricted. | Supplementary file containing code or a link to a versioned repository. |
 | AOAS | Reproducibility is the IMS norm; AOAS supplement instructions require replication artifacts for the main analysis. | Required unless restricted. | AAS reproducibility review for select papers; supplementary file with replication code. |
 | Biostatistics | D (Data), C (Code), R (Reproducible) kite-marks awarded by the journal after a separate review. | Required unless restricted. | Kite-mark application is voluntary but strongly encouraged. |
@@ -108,7 +108,7 @@ Fix: every numerical result in the paper traces to a line of code in the artifac
 
 ## Deterministic numeric-consistency pre-pass
 
-Before the semantic reproducibility review, run `scripts/stat_consistency.py` (pure Python, zero deps; `--selftest` to verify) as a mechanical pre-pass over reported summary statistics and hypothesis-test statistics. It applies GRIM, a conservative GRIMMER, and statcheck, and returns arithmetic contradictions only — it never repairs anything.
+Before the semantic reproducibility review, run `scripts/stat_consistency.py` (pure Python, zero deps; `--selftest` to verify) as a mechanical pre-pass over reported summary statistics and hypothesis-test statistics. It applies GRIM, GRIMMER, and statcheck, and returns arithmetic contradictions only — it never repairs anything. Read `gate`, not the exit code: `REVIEW` lists the entries that could not be settled, such as a Holm or BH value without the other tests of its family.
 
 - **GRIM / GRIMMER** — whether a reported mean / SD is arithmetically achievable for an **integer-item** scale of known n at the stated decimals. **Scope note: this bites only on integer or bounded-granularity descriptive statistics** (Likert scales, counts, proportions of small samples). It does **not** apply to continuous Monte-Carlo estimates in a simulation table — most theory/methodology papers have nothing for GRIM to check; it is primarily an application / JASA ACS / Biostatistics / AOAS tool.
 - **statcheck** — whether a reported test statistic + df is consistent with the reported p-value. Broadly applicable to any real-data analysis section reporting t / F / χ² / r / z with p. A mismatch is a WARN; a mismatch where the recomputed p crosses α from the reported significance decision is a decision error (BLOCK).
@@ -134,7 +134,7 @@ Run before final compile.
 - [ ] No hard-coded paths, no institutional dependencies, no private forks
 - [ ] Data availability statement is in the manuscript and accurate
 - [ ] Code availability statement is in the manuscript and accurate
-- [ ] For JASA: ACC form completed
+- [ ] For JASA: ACC form completed (due with the invited revision)
 - [ ] For Biostatistics: D/C/R application prepared if pursuing the kite-mark
 - [ ] For Biometrika: supplementary code or repository link is in the supplement
 - [ ] For AOAS: replication code is in the supplement; consider applying for AAS reproducibility review

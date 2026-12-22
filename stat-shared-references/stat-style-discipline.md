@@ -99,7 +99,7 @@ Rewrite as separate sentences when:
 
 Acceptable:
 ```
-The sample mean fails under heavy tails; the median of means does not.
+No sub-Gaussian deviation bound holds for the sample mean over all distributions with a given variance; the median of means of $n$ i.i.d.\ observations has one at level $1-\delta$ when it uses about $\log(1/\delta)\le n$ blocks.
 ```
 
 Overused semicolon (rewrite):
@@ -587,10 +587,10 @@ This is a powerful and elegant result, with far-reaching implications for the fi
 
 COPSS-style:
 ```
-This result extends the rate of Bickel and Levina (2008) from $p = O(n)$ to $p = O(n^2)$ under the same moment conditions.
+This result replaces the sub-Gaussian errors in Theorem 2 of [prior paper] by errors with finite fourth moments and keeps the rate.
 ```
 
-The second sentence is specific, falsifiable, and tells the reader what to compare. The first sentence tells the reader to be impressed.
+The second sentence is specific, falsifiable, and tells the reader what to compare. The first sentence tells the reader to be impressed. Read the earlier theorem before writing such a comparison: it must state what that theorem assumes and proves.
 
 ### Modesty With Precision
 
@@ -688,7 +688,7 @@ Run this checklist on any section:
 - [ ] Look for "delve," "pivotal," "landscape," "underscore," "unveil." Replace or cut.
 - [ ] Look for rule-of-three lists. Are all three items pulling weight?
 - [ ] Look for empty section openings. Replace with content.
-- [ ] Run `python stat-shared-references/scripts/prose_metrics.py --main <paper.tex> --bands stat-shared-references/exemplar_prose_bands.json` and review each CANDIDATE against `stat-exemplar-calibration.md`.
+- [ ] Run `python3 "$HOME/.claude/skills/stat-shared-references/scripts/prose_metrics.py" --main main.tex --bands "$HOME/.claude/skills/stat-shared-references/exemplar_prose_bands.json"` and review each CANDIDATE against `stat-exemplar-calibration.md`.
 - [ ] Look for homemade method acronyms. Replace with a descriptive short name.
 - [ ] Look for coined terminology of any kind: invented concept nouns, named "effects", "gaps", "principles", or "phenomena". Replace with the field's standard term or a plain description of the mechanism. De-jargonize; do not use invented vocabulary to make a simple idea look deeper.
 - [ ] Look for in-text `w.r.t.`, `s.t.`, `i.f.f.`. Spell out in body prose.

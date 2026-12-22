@@ -26,7 +26,7 @@ Draft a statistics, applied statistics, or ML theory LaTeX paper based on: **$AR
   - **Application**: `AOAS`, `JASA_ACS` (alias `JASA_APP`), `BIOSTATISTICS`, `STATMED`, `JCGS`, `JABES`
   - **ML theory conferences**: `COLT`, `ALT`
 - **PAPER_TYPE = `auto`** — `theory`, `methodology`, `application`, or `auto`.
-- **ANONYMOUS = false** — Most stat journals are NOT anonymous. Set `true` for COLT/ALT conference submissions.
+- **ANONYMOUS = `auto`** — `true` where the Submission Facts table of `../stat-shared-references/stat-venue-checklists.md` hides the authors from the reviewers (JASA, COLT, ALT), `false` where it says that reviewers see them (Biometrika). Where it says *not stated* or *not checked*, read the venue's live page before writing a file with names, and ask the user if the page is silent. When `true`, the manuscript and its supplement carry no names, affiliations, funding, acknowledgments or self-citations that identify the authors. Linked code is anonymous too, also at a journal that leaves this to the authors (house).
 - **DBLP_BIBTEX = true** — Fetch real BibTeX from DBLP/CrossRef/MathSciNet.
 
 ## Inputs
@@ -34,7 +34,7 @@ Draft a statistics, applied statistics, or ML theory LaTeX paper based on: **$AR
 1. **PAPER_PLAN.md** — outline with Theorems-Evidence Matrix, section plan, assumption map (from `/stat-paper-plan`)
 2. **NARRATIVE_REPORT.md** — the research narrative
 3. **Generated figures** — PDF/PNG files in `figures/`
-4. **LaTeX includes** — `figures/latex_includes.tex` (from `/paper-figure`)
+4. **LaTeX includes** — `figures/latex_includes.tex`, if the figures were made first
 5. **Bibliography** — existing `.bib` file, or will create one
 
 If no PAPER_PLAN.md exists, ask the user to run `/stat-paper-plan` first or provide a brief outline.
@@ -75,51 +75,7 @@ For **AOAS** (Annals of Applied Statistics), use `\documentclass[aoas]{imsart}` 
 
 **JASA Theory and Methods and Applications and Case Studies (both tracks):**
 
-Use the official JASA / Taylor & Francis LaTeX template linked from the JASA Instructions for Authors page; check `https://www.tandfonline.com/action/authorSubmission?show=instructions&journalCode=uasa20` at submission time. The bibliography style file (`.bst`) should be the one bundled with the official template.
-
-JASA submission preamble:
-
-```latex
-\documentclass[12pt]{article}
-\usepackage[margin=1in]{geometry}         % 1-inch margins
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage{graphicx,booktabs,natbib,caption,subcaption,setspace}
-\usepackage[hidelinks]{hyperref}
-\usepackage{bm,xcolor,microtype,threeparttable,multirow,mathtools}
-
-\theoremstyle{plain}
-\newtheorem{theorem}{Theorem}
-\newtheorem{proposition}{Proposition}
-\newtheorem{lemma}{Lemma}
-\newtheorem{corollary}{Corollary}
-\theoremstyle{definition}
-\newtheorem{definition}{Definition}
-\theoremstyle{remark}
-\newtheorem{remark}{Remark}
-
-\doublespacing            % JASA: fully double-spaced (required)
-\bibliographystyle{agsm}   % ASA-journal helper templates use agsm.bst;
-                            % override with the JASA-bundled .bst when available
-% Author-year citations: \citet{}, \citep{}
-% Submission category: "Theory and Methods" (T&M) or "Applications and Case Studies" (ACS)
-```
-
-**Required formatting**: 12-point font and fully double-spaced manuscript (`\doublespacing` from the `setspace` package). Drafts using `\onehalfspacing` or LaTeX default single spacing are non-compliant. The 35-page limit assumes fully double-spaced pages.
-
-**Length**: 35 double-spaced pages for the main manuscript (roughly 26-27 lines per page) as the operative working limit. Move proofs, technical lemmas, extended simulations, and overflow tables and figures to the supplement. Verify the counting boundary on the live Instructions for Authors page before submission.
-
-**Abstract**: **JASA abstracts are capped at 200 words** (ASA style guide). Long drafts of 300-400 words should be cut to this range before submission. Drop the second motivating paragraph (the introduction carries that material), and merge result-and-implication sentences.
-
-Reproducibility (JASA, both tracks):
-
-- Complete the Author Contributions Checklist (ACC) form (https://jasa-acs.github.io/repro-guide/pages/acc.html) and upload it as supplementary material at initial submission.
-- A reproducibility-package skeleton (https://github.com/jasa-acs/repro-template) is suggested but not required. Using it makes the revision-stage reproducibility review easier.
-
-Public helper templates if useful (treat as convenience, not source of record):
-
-- ASA-journal Quarto template: https://github.com/quarto-journals/jasa
-
-See `../stat-shared-references/stat-venue-checklists.md` for the full JASA block including AI disclosure, peer-review anonymity, alt text, and cover-letter expectations.
+Copy the preamble in the JASA block of `../stat-shared-references/stat-venue-checklists.md`. The same block gives the page format, the two files (anonymous and named), the statement on AI use, alt text, the cover letter, and the Author Contributions Checklist with code and data, which is due with the invited revision. Note the submission category on the title page: Theory and Methods, or Applications and Case Studies.
 
 **Biostatistics (Oxford):**
 ```latex
@@ -144,15 +100,14 @@ See `../stat-shared-references/stat-venue-checklists.md` for the full JASA block
 \documentclass[12pt]{article}
 \usepackage{natbib}
 \bibliographystyle{asa}
-% Strong emphasis on reproducibility — code repository must be linked
+% Strong emphasis on reproducibility: link the code repository
 ```
 
 **JRSS-B:**
 ```latex
-% Use JRSS-B template from journal website
+% Use the OUP general template that the RSS notes for authors link
 \documentclass[12pt]{article}
 \usepackage{natbib}
-% Custom JRSS bibliography style
 ```
 
 **BIOMETRIKA:**
@@ -172,14 +127,14 @@ See `../stat-shared-references/stat-venue-checklists.md` for the full JASA block
 
 **COLT:**
 ```latex
-\documentclass[anon]{colt2026}  % anonymous submission
+\documentclass[anon]{colt20XX}  % the style file of the year, anonymous
 \usepackage{natbib}
 % Anonymous author block
 ```
 
 **ALT:**
 ```latex
-% Use ALT/PMLR template
+% Replace the class by the one in the ALT template of the year, anonymous
 \documentclass{article}
 \usepackage{natbib}
 ```
@@ -420,12 +375,7 @@ The map binds every positioning and technical claim that will appear in the fron
 
 Drafting of the abstract, introduction, contribution list, theorem statements, and discussion does not begin until every claim that will appear there has `Status = SUPPORTED` or `SUPPORTED with qualification`. UNVERIFIED claims require literature search; OVERCLAIMED claims require either re-positioning or weakening, with a concrete replacement sentence prepared.
 
-For literature search to verify or refute claims, use:
-
-- `/semantic-scholar` for forward and backward citation traversal
-- `/arxiv` for preprints
-- `/novelty-check` for the focused "has this been done" question
-- `mcp__codex__codex` for senior-statistician judgment on positioning gaps when search alone is inconclusive
+To verify or refute a claim by literature search, follow Step 3 and "Literature Search Tools" of `../stat-shared-references/stat-positioning-and-claims.md`. The search covers recent preprints, and its queries and date go into the map.
 
 Save `CLAIM_SUPPORT_MAP.md` in the project root and reference its `Claim ID` values when drafting (in comments or notes). Each claim in the drafted prose should be traceable back to a row in the map.
 
@@ -433,9 +383,8 @@ Save `CLAIM_SUPPORT_MAP.md` in the project root and reference its `Claim ID` val
 
 Proof packages re-derive known results and inline shared steps, because uncheckable citations are inadmissible. Copied into the paper unchanged, they credit no one and repeat steps. Before drafting the theory section or supplement, the gate below must exit 0. Format and dispositions: `../stat-shared-references/proof-architecture-register.md`.
 
-```
-python ../stat-shared-references/scripts/proof_architecture_check.py \
-  --register PROOF_ARCHITECTURE.md --stage draft --lock papers/<project>/cited_results.lock.md
+```bash
+python3 "$HOME/.claude/skills/stat-shared-references/scripts/proof_architecture_check.py" --register PROOF_ARCHITECTURE.md --stage draft --lock "papers/<project>/cited_results.lock.md"
 ```
 
 Draft by the register:
@@ -459,7 +408,7 @@ Process sections in order. For each section:
 - Use the 5-6 sentence pattern from stat-writing-principles.md
 - State the problem, gap, main result (with rate if applicable), approach, verification, implication
 - Include one concrete quantitative result or rate
-- Within the target venue's cap (JASA at most 200 words; see `stat-venue-checklists.md`), self-contained
+- Within the venue's limit (Submission Facts in `stat-venue-checklists.md`), self-contained
 - No citations, no undefined notation
 - No `\begin{abstract}` wrapper — that goes in main.tex
 
@@ -506,7 +455,7 @@ Read `../stat-shared-references/stat-theory-writing.md` before drafting this sec
 - **Results subsection(s)**: one per major finding
 - Lead with what the reader should notice, not setup details
 - Every simulation table/figure must include standard errors
-- Include rate verification: log-log plots of error vs n, overlaid with theoretical rate
+- A simulation that is to support a rate compares the error with the rate itself, not with $n$ alone, in the form for its kind of claim (`../stat-shared-references/rate-verification-designs.md`): for an exact rate the ratio stays within its tolerance, for an upper bound it does not grow
 - Discuss when the proposed method underperforms and why
 - Target: 2-4 pages
 
@@ -515,16 +464,17 @@ Simulation table template:
 \begin{table}[t]
 \centering
 \caption{Estimation error (MSE $\times 10^2$) averaged over 1000 replications.
-Standard errors in parentheses. The proposed estimator achieves the lowest
-MSE across all settings, with the gap widening as $n$ increases.}
+Standard errors in parentheses. The oracle is an infeasible benchmark.}
 \label{tab:sim1}
 \begin{tabular}{lcccc}
 \toprule
 & $n = 200$ & $n = 500$ & $n = 1000$ & $n = 5000$ \\
 \midrule
-Proposed  & $\mathbf{4.52}$ (0.31) & $\mathbf{1.23}$ (0.08) & $\mathbf{0.48}$ (0.03) & $\mathbf{0.09}$ (0.01) \\
+Proposed  & $4.52$ (0.31) & $1.23$ (0.08) & $0.48$ (0.03) & $0.09$ (0.01) \\
+\midrule
 Method A  & $6.78$ (0.45) & $2.15$ (0.14) & $0.91$ (0.06) & $0.21$ (0.01) \\
 Method B  & $8.91$ (0.52) & $3.42$ (0.21) & $1.54$ (0.10) & $0.38$ (0.02) \\
+\midrule
 Oracle    & $3.89$ (0.27) & $1.05$ (0.07) & $0.41$ (0.03) & $0.08$ (0.01) \\
 \bottomrule
 \end{tabular}
@@ -569,7 +519,7 @@ For application papers (PAPER_TYPE = `application`), follow these guidelines. **
 - Sentence 4: the application finding (most important — name it)
 - Sentence 5: validation strategy and outcome
 - Sentence 6: implication for the domain
-- Within the target venue's cap (JASA ACS at most 200 words; AOAS 150-250)
+- Within the venue's limit (Submission Facts in `stat-venue-checklists.md`)
 - An application abstract that does not state what was discovered has failed.
 
 **§1 Introduction (application paper):**
@@ -821,14 +771,13 @@ After drafting all sections, before cross-review, run the positioning and claim 
    - Remove or soften the prose claim until it matches the available support.
 4. For any qualification recorded in `CLAIM_SUPPORT_MAP.md` (e.g., "weaker on noise, identical on signal strength"), confirm the qualification appears in the prose, not buried in an appendix remark.
 5. Codex MCP can run an independent audit using the prompt template in `../stat-shared-references/stat-positioning-and-claims.md` (the Codex Integration section). For high-stakes submissions, run this independent audit.
-6. **Mechanical verification-floor gate (script).** Run the citation lock gate; it hard-fails any high-stakes row (`load_bearing` / `benchmark_claim` / `comparative`) below `independently_checked`, and any `attribution` row below `source_checked`:
+6. **Mechanical verification-floor gate (script).** Run the citation lock gate; it hard-fails any high-stakes row (`load_bearing` / `benchmark_claim` / `comparative`) below `independently_checked`, any `attribution` row below `source_checked`, and a manifest it cannot read:
 
-   ```
-   python ../stat-shared-references/scripts/cache_queue_lint.py \
-     --lock papers/<project>/cited_results.lock.md
+   ```bash
+   python3 "$HOME/.claude/skills/stat-shared-references/scripts/cache_queue_lint.py" --lock "papers/<project>/cited_results.lock.md"
    ```
 
-   On FAIL, the options are exactly three: verify (promote the cache entry via `/lit-cache verify`), downgrade the claim so the row's purpose drops out of the high-stakes set, or remove the citation site. Do not proceed to Cross-Review with an open FAIL.
+   On FAIL, the options are exactly three, and each ends with a new row in the manifest: verify the entry (`/lit-cache verify` reaches `source_checked`; `independently_checked` takes the independent check of `../stat-shared-references/lit-cache-verify-protocol.md`), weaken the claim so that it needs a lower purpose, or remove the citation. After the last two, the new row retires the old one with `replaces: <old purpose>` (`../stat-shared-references/cited-results-lock-protocol.md`); without it the old row keeps failing. Do not proceed to Cross-Review with an open FAIL.
 
 Update `CLAIM_SUPPORT_MAP.md` as the audit produces refinements. The map is a living document until submission.
 
@@ -1108,12 +1057,12 @@ For the mechanical compile and reference checks below, read `../stat-shared-refe
 - [ ] **Supplement assumes the main text**: no notation section and no restated theorem unless the venue requires it; each main proof titled with its result's type and number ("Proof of Theorem 1 of the main paper" in a separate supplement), the number checked against the compiled main paper; new objects defined at first use; macros imported via `math_commands.tex`
 - [ ] **Supplement compiles independently** from the main paper (`separate_self_contained`)
 - [ ] **Supplement uses S-prefixed numbering** for theorems, equations, sections (Theorem S.1, Section S.2, etc.)
-- [ ] **LaTeX integrity audit passes**: no undefined references, no undefined citations, no missing image files, no HIGH/CRITICAL log warnings (run `latexmk -pdf -interaction=nonstopmode` and search for "Warning|Error|undefined|multiply|missing")
-- [ ] **Template conformance audit passes**: `\documentclass`, packages, font, line spacing, margins, bibliography style match the venue requirement (read `../stat-shared-references/stat-latex-audit.md`)
+- [ ] **LaTeX integrity audit has no FAIL**: compile the main paper and the supplement, then run the command in `../stat-shared-references/stat-latex-audit.md`; check by hand what its report lists under "Not checked"
+- [ ] **Template conformance**: class, packages, font, line spacing, paper, margins and page count match the venue's rules; the audit measures them for JASA only, so for another venue compare the PDF with Submission Facts by hand
 - [ ] All `\citet{}` / `\citep{}` have BibTeX entries in both main and supplement
 - [ ] Notation consistent (check math_commands.tex is included in both main and supplement; symbol, acronym and terminology audit per `../stat-shared-references/stat-notation-audit.md`)
 - [ ] No TODO/FIXME/VERIFY markers remain
-- [ ] **Citation verification-floor gate passes**: `python ../stat-shared-references/scripts/cache_queue_lint.py --lock papers/<project>/cited_results.lock.md` exits 0 (no high-stakes row below `independently_checked`, no `attribution` row below `source_checked`). For sign-off discipline on final submission, `--require-signed` raises the high-stakes floor to `human_signed` and the `attribution` floor to `independently_checked`.
+- [ ] **Citation verification-floor gate passes**: `python3 "$HOME/.claude/skills/stat-shared-references/scripts/cache_queue_lint.py" --lock "papers/<project>/cited_results.lock.md"` exits 0 (no high-stakes row below `independently_checked`, no `attribution` row below `source_checked`). For the final submission add `--require-signed`: it checks the rows of every purpose against the sign-off floors, `human_signed` for the high-stakes ones.
 - [ ] **Proof architecture gate passes** (papers with proof packages): `proof_architecture_check.py --register PROOF_ARCHITECTURE.md --stage draft --lock ...` exits 0, and the drafted proofs follow each row's disposition (Step 2.6)
 - [ ] Abstract is self-contained
 - [ ] Title is specific and informative
@@ -1122,8 +1071,9 @@ For the mechanical compile and reference checks below, read `../stat-shared-refe
 - [ ] Section files match main.tex `\input` paths
 - [ ] Venue-specific requirements met (read `../stat-shared-references/stat-venue-checklists.md`)
 - [ ] Reproducibility audit passes when data/code/simulations are in scope (read `../stat-shared-references/stat-reproducibility-audit.md`: availability statements, venue kite-marks, replication artifacts)
-- [ ] For COLT/ALT: anonymization is correct, main body within page limit
-- [ ] For journals: page count within venue norms
+- [ ] Page count within the venue's length, counted as Submission Facts says
+- [ ] Where ANONYMOUS is `true`: nothing in the manuscript, the supplement, the PDF metadata or linked code identifies the authors
+- [ ] Where the venue also takes a copy with the names (JASA): a second main file holds the names, institutions, funding and acknowledgments that the user supplied, and is the same paper otherwise
 - [ ] Keywords / AMS subject classification included (if required)
 
 **Positioning and claim audit checks (read `../stat-shared-references/stat-positioning-and-claims.md`):**
@@ -1172,10 +1122,10 @@ For the mechanical compile and reference checks below, read `../stat-shared-refe
 
 - [ ] All assumptions labeled and cross-referenced correctly
 - [ ] Rate comparison table present (theory papers)
-- [ ] **Theory draft check passes**: `python ../stat-shared-references/scripts/theory_polish_check.py` exits 0, run for the build at hand as in `../stat-theory-polish/references/map-and-check.md`. A separate supplement: `--after-main main.tex --after-supplement supplement.tex --main-aux main.aux --supplement-aux supplement.aux`. A linked appendix compiled as its own file: the same with `--supplement-mode linked-appendix`. An appendix included by `\input`: `--after-main main.tex --main-aux main.aux` only, so it is indexed once. A supplement proof titled "Proof of Theorem 1 of the main paper" needs no map, only the freshly compiled `.aux`. Pass the map only when a main result is restated with its own label in the supplement: `relocations` link the two (`{"thm:main": "supplement:thm:main-S"}`). Pass the compiled `.aux` files that exist so printed pointers ("Section S.2") can be confirmed. Exit 0 is not the end: decide every REVIEW (an unconfirmed pointer, an announced extension the author must want) and act on the CANDIDATE style signals
+- [ ] **Theory draft check passes**: `../stat-shared-references/scripts/theory_polish_check.py` exits 0, run for the build at hand with the commands in `../stat-theory-polish/references/map-and-check.md`. A separate supplement: `--after-main main.tex --after-supplement supplement/supplement_main.tex --main-aux main.aux --supplement-aux supplement/supplement_main.aux`. A linked appendix compiled as its own file: the same with `--supplement-mode linked-appendix`. An appendix included by `\input`: `--after-main main.tex --main-aux main.aux` only, so it is indexed once. A supplement proof titled "Proof of Theorem 1 of the main paper" needs no map, only the freshly compiled `.aux`. Pass the map only when a main result is restated with its own label in the supplement: `relocations` link the two (`{"thm:main": "supplement:thm:main-S"}`). Pass the compiled `.aux` files that exist so printed pointers ("Section S.2") can be confirmed. Exit 0 is not the end: decide every REVIEW (an unconfirmed pointer, an announced extension the author must want) and act on the CANDIDATE style signals
 - [ ] Supplement organized with main proofs first, auxiliary arguments after them, and a reason for each single-use lemma kept
 - [ ] Simulation tables have standard errors
-- [ ] Log-log rate verification plots present (if applicable)
+- [ ] Every rate that a simulation is said to support is compared with the rate itself, in the form for its kind of claim (`../stat-shared-references/rate-verification-designs.md`)
 
 **Application-specific checks:**
 
@@ -1208,7 +1158,7 @@ For the mechanical compile and reference checks below, read `../stat-shared-refe
 ### General (all paper types)
 
 - **Large file handling**: If Write fails due to size, use Bash to write in chunks.
-- **Do NOT generate author information**. Use anonymous or placeholder for COLT/ALT; leave placeholder for journals.
+- **Do NOT generate author information**. Anonymous where ANONYMOUS is `true`; a placeholder elsewhere. The copy with the names is filled in only with what the user supplies.
 - **Write complete sections, not outlines**. Output should be compilable LaTeX.
 - **One file per section**. Modular structure.
 - **Author-year citations**. Use natbib `\citet`/`\citep` for all stat journals.

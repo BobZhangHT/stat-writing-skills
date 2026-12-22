@@ -35,13 +35,12 @@ patterns shared by all sixteen are firm.
 
 ## How to use this reference
 
-1. Run the measured profile on the whole manuscript (installed path shown):
-   `python ~/.claude/skills/stat-shared-references/scripts/prose_metrics.py --main paper.tex
-   --bands ~/.claude/skills/stat-shared-references/exemplar_prose_bands.json --venue JASA`.
+1. Run the measured profile on the whole manuscript:
+   `python3 "$HOME/.claude/skills/stat-shared-references/scripts/prose_metrics.py" --main main.tex --bands "$HOME/.claude/skills/stat-shared-references/exemplar_prose_bands.json" --venue JASA`.
    A CANDIDATE is a value outside the exemplar range; with `--venue`, lengths are judged against
    that venue's papers; outside the four journals, omit `--venue` for the pooled comparison.
    It is a prompt to look, not an error. A theory paper legitimately has more
-   displays. Submission caps are checked by `latex_audit.py`. For an excerpt, skip the metrics
+   displays. Submission limits are in `stat-venue-checklists.md`. For an excerpt, skip the metrics
    and use the patterns below.
 2. Check the draft's logic against the patterns in "Logic of each part" below.
 3. Check vocabulary against "Terminology" below.
@@ -58,7 +57,7 @@ percentile range across the sixteen papers in brackets.
 
 | Quantity | Median [p10, p90] | Reading |
 |---|---|---|
-| Abstract | 176 words [138, 213] | Biometrika 109 to 139; JASA 177 to 222 (journal cap 200) |
+| Abstract | 176 words [138, 213] | Biometrika 109 to 139; JASA 177 to 222, some of them above the journal's limit |
 | Introduction | 1500 words [614, 2340] | Biometrika 370 to 660; AoS up to 4000 |
 | Main text prose | 7000 words [3456, 9161] | Biometrika 2240 to 4470 |
 | Sentences per paragraph | 3.75 [2.5, 4] per paper; paper p90 about 7 | Short paragraphs, one step each |

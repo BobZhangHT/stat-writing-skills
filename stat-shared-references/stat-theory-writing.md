@@ -72,12 +72,15 @@ for any $|S| \leq s_0$,
 ```latex
 \begin{assumption}[Smoothness]\label{ass:smooth}
 The regression function $f_0$ belongs to the Sobolev ball
-$\mathcal{W}^{s,2}(L) = \{f \in L^2[0,1]^d :
+$\mathcal{W}^{s,2}(L) = \{f \in L^2([0,1]^d) :
 \sum_{|\boldsymbol{\alpha}| \leq s}
 \|D^{\boldsymbol{\alpha}} f\|_2 \leq L\}$
-for some known smoothness $s > 0$ and radius $L > 0$.
+for some known integer $s \geq 1$ and radius $L > 0$.
 \end{assumption}
 ```
+
+The sum over $|\boldsymbol{\alpha}| \leq s$ sees integer orders only. For a non-integer $s$, define the
+ball by a fractional norm (Sobolev–Slobodeckij, or Besov $B^s_{2,2}$).
 
 ## Theorem Statement Patterns
 
@@ -155,36 +158,49 @@ where $I(\theta_0)$ is the Fisher information matrix at $\theta_0$.
 
 ```latex
 \begin{theorem}[Uniform concentration]\label{thm:concentration}
-Under Assumption~\ref{ass:subgauss}, for any $\delta \in (0,1)$,
-with probability at least $1 - \delta$,
+Let $Z_1, \ldots, Z_n$ be independent with common distribution $P$, and let
+$\mathcal{G} = \{\ell_f : f \in \mathcal{F}\}$ be a countable class of losses with values in
+$[0, M]$. Write $R(f) = P\ell_f$ and $\hat{R}_n(f) = n^{-1}\sum_{i=1}^n \ell_f(Z_i)$.
+For any $\delta \in (0,1)$, with probability at least $1 - \delta$,
 \[
   \sup_{f \in \mathcal{F}}
   \bigl|\hat{R}_n(f) - R(f)\bigr|
-  \leq C \left(
-    \frac{\mathcal{R}_n(\mathcal{F})}{\sqrt{n}}
-    + \sqrt{\frac{\log(1/\delta)}{n}}
-  \right),
+  \leq 2\,\mathcal{R}_n(\mathcal{G})
+    + M\sqrt{\frac{\log(1/\delta)}{2n}},
 \]
-where $\mathcal{R}_n(\mathcal{F})$ is the Rademacher complexity
-of $\mathcal{F}$.
+where $\mathcal{R}_n(\mathcal{G}) = \mathbb{E}\sup_{g \in \mathcal{G}}
+|n^{-1}\sum_{i=1}^n \epsilon_i g(Z_i)|$ and the $\epsilon_i$ are independent random signs,
+independent of the $Z_i$.
 \end{theorem}
 ```
+
+An uncountable class needs a condition that makes the suprema measurable, for example separability.
+This complexity already contains the factor $n^{-1}$ and is taken over the loss class, not over
+$\mathcal{F}$; a contraction step passes from one to the other when the loss is Lipschitz. For an
+unbounded loss, replace boundedness by an envelope or a tail condition and change the second term.
 
 ### Hypothesis Testing
 
 ```latex
-\begin{theorem}[Power guarantee]\label{thm:power}
-Under Assumptions~\ref{ass:null}--\ref{ass:alt}, the test
-$\phi_n$ defined in~\eqref{eq:test} satisfies:
-\begin{enumerate}[(i)]
-\item (Size control) $\sup_{P \in \mathcal{P}_0}
-  \mathbb{E}_P[\phi_n] \leq \alpha + o(1)$.
-\item (Power) For any $P \in \mathcal{P}_1(\rho_n)$ with
-  $\rho_n \geq C \sqrt{(\log p) / n}$,
-  $\mathbb{E}_P[\phi_n] \to 1$ as $n \to \infty$.
-\end{enumerate}
+\begin{theorem}[Size]\label{thm:size}
+Under Assumption~\ref{ass:null}, the test $\phi_n$ in~\eqref{eq:test} satisfies
+\[
+  \limsup_{n \to \infty} \sup_{P \in \mathcal{P}_0}
+  \mathbb{E}_P[\phi_n] \leq \alpha.
+\]
+\end{theorem}
+
+\begin{theorem}[Power]\label{thm:power}
+Under Assumptions~\ref{ass:null}--\ref{ass:alt}, there is a constant $C$ such that, for
+$\rho_n \geq C \sqrt{(\log p) / n}$,
+\[
+  \inf_{P \in \mathcal{P}_1(\rho_n)} \mathbb{E}_P[\phi_n] \to 1
+  \qquad \text{as } n, p \to \infty.
+\]
 \end{theorem}
 ```
+
+Size and power are two claims with different assumptions, so they are two results.
 
 ## Rate Comparison Tables
 
@@ -197,31 +213,34 @@ Reviewers expect to see how your rate compares with prior work. A comparison tab
 ```latex
 \begin{table}[t]
 \centering
-\caption{Comparison of estimation rates for $f_0 \in \mathcal{W}^{s,2}(L)$.
-Our rate matches the minimax lower bound up to logarithmic factors
-and holds under weaker noise assumptions than prior work.}
+\caption{Rates in squared $L_2$ risk for $f_0 \in \mathcal{W}^{s,2}(L)$.}
 \label{tab:rates}
 \begin{tabular}{lccc}
 \toprule
 Reference & Rate & Noise & Adaptive? \\
 \midrule
-\citet{stone1982} & $n^{-2s/(2s+d)}$ & Gaussian & No \\
-\citet{donoho1998} & $n^{-2s/(2s+d)}$ & Gaussian & Yes \\
-\citet{prior_work2020} & $(n/\log n)^{-2s/(2s+d)}$ & sub-Gaussian & No \\
+\citet{prior_work_a} & [rate of its theorem] & [noise] & [Yes / No] \\
+\citet{prior_work_b} & [rate of its theorem] & [noise] & [Yes / No] \\
 \midrule
-This paper & $(n/\log n)^{-2s/(2s+d)}$ & sub-exponential & Yes \\
+Theorem~\ref{thm:upper} & $(n/\log n)^{-2s/(2s+d)}$ & sub-Gaussian & No \\
 \midrule
-Minimax lower bound & $n^{-2s/(2s+d)}$ & — & — \\
+Lower bound, Theorem~\ref{thm:lower} & $n^{-2s/(2s+d)}$ & --- & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
 ```
 
+Fill each row from a theorem you have checked, for the same loss and the same class. The row of this paper
+repeats the risk upper bound above: sub-Gaussian noise, and a $\lambda$ that uses $s$, hence no adaptation. A claim
+such as "under weaker noise conditions than prior work" goes into the text, once the rows show it.
+
 ### What to Compare
 
 - Convergence rate (exact expression)
 - Noise/distribution assumptions
-- Whether the method is adaptive (tuning-parameter-free)
+- Whether the method is adaptive: the guarantee holds without knowing the smoothness, the
+  sparsity or another unknown of the class (name it)
+- Whether a tuning parameter remains, and how it is chosen
 - Whether the result is uniform or pointwise
 - Computational complexity (if relevant)
 - Whether constants are explicit
@@ -260,12 +279,15 @@ use the result; novelty alone is not enough. Then:
 - no `Step k` labels and no list.
 
 ```latex
-The proof of Theorem~\ref{thm:upper} splits the risk into a bias term, controlled by standard
-approximation theory, and a variance term. The new ingredient is a chaining bound for the
-variance that exploits [structural property]: with probability at least $1-n^{-2}$,
-$V_n \lesssim (nh^d)^{-1}\log n$. Balancing the two terms with
-$h \asymp (n/\log n)^{-1/(2s+d)}$ gives the rate; the proof is in Section S.2 of the Supplement.
+The proof of Theorem~\ref{thm:upper} splits the risk into an approximation term of order
+$\lambda^2$, controlled by standard arguments, and a stochastic term $V_n$. The new ingredient is a
+chaining bound that exploits [structural property]:
+$\mathbb{E} V_n \lesssim \lambda^{-d/s}(\log n)/n$. The choice of $\lambda$ in the theorem
+balances the two terms; the proof is in Section S.2 of the Supplement.
 ```
+
+The sketch uses the tuning parameter, the loss and the mode (expectation or high probability) of the
+theorem it explains.
 
 ## Mathematical Register and Readability (Big Four)
 
@@ -605,7 +627,7 @@ The main-text results are the main line, and everything in an appendix or supple
 - No quotas: a lemma, stage, remark, corollary or sketch appears only when the reader needs it.
 
 `scripts/theory_polish_check.py` checks this. A draft is checked alone
-(`--after-main main.tex --after-supplement supplement.tex`, or `--after-main` alone when the main
+(`--after-main main.tex --after-supplement supplement/supplement_main.tex`, or `--after-main` alone when the main
 file includes the appendix by `\input`, plus `--map` with `relocations` for a
 separate supplement, and the compiled `--main-aux`, which lets a proof titled "Proof of Theorem 1 of
 the main paper" be credited to that theorem); a polish is checked against its snapshot
@@ -624,7 +646,7 @@ are:
 \begin{remark}[Optimality]
 Comparing Theorems~\ref{thm:upper} and~\ref{thm:lower}, the
 estimator $\hat{f}_n$ is minimax rate-optimal up to a
-$(\log n)^{s/(2s+d)}$ factor. Whether this logarithmic factor
+$(\log n)^{2s/(2s+d)}$ factor. Whether this logarithmic factor
 is necessary remains an open question.
 \end{remark}
 ```
@@ -700,7 +722,7 @@ If $s > d/2$, then $2s/(2s+d) > 1/2$, so the bound of Theorem~\ref{thm:upper} is
 | Theorem stated without referencing assumptions | "Grant Assumptions (A1)-(A3)" in the preamble |
 | Rate has implicit constants but claims optimality | State what constants depend on; discuss tightness |
 | "By standard arguments" for a non-standard step | Either give the argument or cite a precise reference (theorem number) |
-| Lower bound proved for a different function class | Ensure upper and lower bounds match the same class |
+| Upper and lower bounds do not fit together | Check that every distribution of the lower-bound construction satisfies the assumptions of the upper bound, and that the losses agree. A lower bound on a subclass is one for the larger class too |
 | Adaptive result claimed but tuning depends on unknowns | Specify what the tuning parameter depends on |
 | Proof uses an assumption not listed | Add the assumption or weaken the proof to avoid it |
 | "The proof is similar to [ref]" for a novel setting | Explain what changes and why the argument still works |
@@ -713,18 +735,18 @@ If $s > d/2$, then $2s/(2s+d) > 1/2$, so the bound of Theorem~\ref{thm:upper} is
 
 ### Precision-increasing formalization patterns (apply)
 
-These resolve a referee-checkable ambiguity. Each "before" leaves a question the "after" answers.
+These resolve a referee-checkable ambiguity. Each "before" leaves a question open and each "after" answers it, so the "after" says more. The words alone never fix a rate, a probability level or a growth condition: take the answer from the proof, a definition or an assumption of the paper, or ask the author.
 
-| Vague / informal | Formalized | Ambiguity resolved |
+| Vague / informal | Formalized | Content added, to be found in the paper or confirmed by the author |
 |---|---|---|
-| "$p$ is large" | "$\log p / n \to 0$ as $n \to \infty$" | with respect to what limit |
-| "the estimator is consistent" | "$\hat\theta_n \to \theta_0$ in probability as $n \to \infty$" | probability mode + limit |
-| "uniformly good over the class" | "$\sup_{f \in \mathcal{F}} \mathbb{E}\,\ell(\hat f, f) \le C r_n$" | uniform over which class, in which loss |
-| "the error is small" | "$\|\hat\theta_n - \theta_0\|_2 = O_P(n^{-1/2})$" | in which norm, what stochastic order |
-| "holds with high probability" | "with probability at least $1 - 2 p^{-c}$ for a constant $c > 0$" | what probability level, in what regime |
-| "the design is regular" | (only if the author confirms the intended condition) "$\lambda_{\min}(n^{-1} X^\top X) \ge \kappa > 0$" | which regularity, uniform or per-$n$ — SEMANTIC, ledger it |
+| "$p$ is large" | "$\log p / n \to 0$ as $n \to \infty$" | a growth condition, which must be the one the proof uses |
+| "the estimator is consistent" | "$\hat\theta_n \to \theta_0$ in probability as $n \to \infty$" | the limit and the mode (in probability or almost surely) |
+| "uniformly good over the class" | "$\sup_{f \in \mathcal{F}} \mathbb{E}\,\ell(\hat f, f) \le C r_n$" | the class, the loss and the rate $r_n$ |
+| "the error is small" | "$\|\hat\theta_n - \theta_0\|_2 = O_P(n^{-1/2})$" | the norm and a rate |
+| "holds with high probability" | "with probability at least $1 - 2 p^{-c}$ for a constant $c > 0$" | the probability level |
+| "the design is regular" | "$\lambda_{\min}(n^{-1} X^\top X) \ge \kappa > 0$" | which regularity, and whether $\kappa$ is uniform in $n$; "regular" might mean only that $X^\top X$ is invertible for each $n$ |
 
-The last row is the cautionary one: it is a semantic rewrite (touches conditioning / constants / uniformity) and must go through the per-atomic-claim gate with an equivalence-ledger row, not applied silently. "Regular" might mean only per-$n$ invertibility, not a uniform lower bound.
+Every row is a semantic rewrite. It goes through the per-atomic-claim gate with an equivalence-ledger row that names the source of the added content; none is applied silently.
 
 ### Decoration patterns (refuse or flag)
 

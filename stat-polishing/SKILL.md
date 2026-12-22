@@ -54,7 +54,7 @@ These files are reference support. Open them after the section's rhetorical job 
 | `../stat-shared-references/stat-figure-design.md` | Auditing figures and tables, caption discipline, legend placement |
 | `../stat-shared-references/stat-venue-checklists.md` | Final-pass venue conformance check |
 | `../stat-shared-references/stat-codex-dialogue.md` | **Read before any Codex MCP call.** Dialogue discipline: when to accept, when to push back via `mcp__codex__codex-reply`, when to log disagreement, common areas where Codex is right or wrong, convergence test, documentation expectations. |
-| `../stat-shared-references/stat-latex-audit.md` | **Read before the mechanical audit pass.** Template conformance check (documentclass, packages, font, line spacing, margins, bibliography style, venue-required blocks, anonymization) and LaTeX integrity check (undefined references, undefined citations, missing image files, broken cross-file references, log warnings). |
+| `../stat-shared-references/stat-latex-audit.md` | **Read before the mechanical audit pass.** What the script checks (references, citations, inputs, figures, cross-file references and logs of every paper; class, packages, type size, line spacing, paper, margins and page count for JASA), what it leaves to you, and how to read its report. |
 | `../stat-shared-references/stat-reproducibility-audit.md` | Read before final submission. Big Four expectations on data and code availability, reproducible simulations, venue-specific reproducibility artifacts (JASA ACC, Biostatistics D/C/R, AOAS replication code, Biometrika supplementary code). Includes the three submission statements (data availability, code availability, reproducibility). |
 | `../stat-shared-references/stat-notation-audit.md` | Run Layer 3 (terminology) before Step 7 and Layers 1 and 2 (symbols and acronyms) before final compile. Also the cross-reference drift audit for the formal-statement pass. |
 | `../stat-shared-references/equivalence-ledger-protocol.md` | **Read before any edit to a theorem statement** (the formal-statement pass itself now runs in `/stat-theory-polish`). Governs equivalence-preserving formalization of assumptions, definitions, theorem/lemma statements: the standing refusal condition (never formalize to look deeper), the precision-vs-decoration discriminator, the use-test, venue-register calibration, the two-tier gate (cosmetic cluster vs semantic per-atomic-claim), the equivalence ledger schema, and the proofcheck depth split. Shipped by the `stat-theory-skills` repo (it shares the silent-semantic-change ontology) and installed with these references in `~/.claude/skills/stat-shared-references/`. |
@@ -212,7 +212,7 @@ A polished simulation section:
 - States the design first: DGPs, sample sizes, replications, metrics, comparison methods
 - Reports results as observations, then interprets
 - Includes standard errors with every metric
-- Includes log-log rate verification plots for theory papers
+- Calls a rate supported only where the error was compared with the rate itself, not with $n$ alone (`../stat-shared-references/rate-verification-designs.md`)
 - Honest when the proposed method does not dominate
 
 For application papers, the DGPs must be informed by the real data; the polisher should verify this is explicit.
@@ -396,7 +396,7 @@ The order matters. Polishing prose on top of an overclaim makes the overclaim mo
 
 1. **Read the document end-to-end first.** Do not polish sentence-by-sentence on a first pass.
 2. **Identify paper type, venue, and journal voice.** Apply the corresponding standards from `stat-venue-checklists.md`. Then calibrate to the target journal's measured profile, not to recalled papers: run the Step 16 command on the draft and read `../stat-shared-references/stat-exemplar-calibration.md` for the logic of each part and the venue tendencies. The polished prose should feel at home in that profile. A draft that reads like a Bernoulli theory paper will not pass at JASA ACS, and vice versa.
-3. **Positioning audit.** Read `../stat-shared-references/stat-positioning-and-claims.md`. Extract every positioning claim from the prose, especially the abstract, introduction, contribution list, related work, and discussion. For each claim, verify it against `PRIOR_WORK_MATRIX.md` (if available) and against the literature. Flag OVERCLAIMED, UNVERIFIED, MISSING REFERENCE FRAME claims. Run a literature search for unverified claims using `/semantic-scholar`, `/arxiv`, `/novelty-check`, or `mcp__codex__codex`. Update or build `CLAIM_SUPPORT_MAP.md`.
+3. **Positioning audit.** Read `../stat-shared-references/stat-positioning-and-claims.md`. Extract every positioning claim from the prose, especially the abstract, introduction, contribution list, related work, and discussion. For each claim, verify it against `PRIOR_WORK_MATRIX.md` (if available) and against the literature. Flag OVERCLAIMED, UNVERIFIED, MISSING REFERENCE FRAME claims. Run a literature search for unverified claims as its Step 3 describes, recent preprints included. Update or build `CLAIM_SUPPORT_MAP.md`.
 4. **Technical claim strength audit.** Same reference. Extract every technical claim (rates, bounds, "weaker assumptions", "first to", "minimax optimal", "efficient", "tight", "robust", "adaptive", computational complexity). Verify each against the theorem statements and the cited prior work. Flag the same statuses. For each OVERCLAIMED claim, draft a specific replacement sentence rather than leaving a TODO.
 5. **Story spine audit.** Write a one-sentence spine for the paper or section in the form: "We study [problem], address the gap that [gap], contribute [contribution], support it with [evidence], under [boundary]." Then audit whether that spine stays visible throughout the manuscript. The goal is not verbal repetition. The goal is stable problem-gap-contribution-evidence-boundary alignment across the paper.
 
@@ -456,22 +456,17 @@ The order matters. Polishing prose on top of an overclaim makes the overclaim mo
 11. **Polish at the sentence level.** Apply punctuation discipline and AI-template removal.
 12. **Polish at the word level.** Cut watchwords; replace with precise alternatives or remove.
 13. **Audit figures and tables.** Apply the figure design rules in `../stat-shared-references/stat-figure-design.md`.
-14. **Mechanical LaTeX audit (script).** Run `latex_audit.py` for template conformance, ref/label cross-check, cite/bib cross-check, image-file existence, cross-file leaks under the active `SUPPLEMENT_MODE`, abstract word count against the venue range, and compile-log scan.
+14. **Mechanical LaTeX audit (script).** Compile the main paper and the supplement first: the script never runs TeX, and it measures pages, type size, line spacing, paper and margins in the PDF it finds. Then run `latex_audit.py`, in the folder of `main.tex`, for template conformance, ref/label cross-check, cite/bib cross-check, image-file existence, cross-file leaks under the active `SUPPLEMENT_MODE`, abstract word count against the venue's maximum, and compile-log scan. Only JASA has a venue profile; elsewhere leave `--venue` out. Leave both supplement options out when `main.tex` inputs the appendix.
 
     ```bash
-    python ../stat-shared-references/scripts/latex_audit.py \
-      --main main.tex \
-      --supplement supplement.tex \
-      --supplement-mode separate-self-contained \
-      --venue jasa \
-      --md-out audit/LATEX_AUDIT_REPORT.md
+    python3 "$HOME/.claude/skills/stat-shared-references/scripts/latex_audit.py" --main main.tex --supplement supplement/supplement_main.tex --supplement-mode separate-self-contained --venue jasa --md-out audit/LATEX_AUDIT_REPORT.md
     ```
 
-    The script is authoritative for mechanical checks (`PASS` / `FAIL` / `WARN` / `INFO`). Every `FAIL` is a hard gate — polishing is not complete until they are zero. `WARN` findings should be cleared unless the venue's live IFA page has an explicit waiver. `CANDIDATE` findings (heuristic) are review prompts, never verdicts; they never affect the exit code.
+    The script is authoritative for mechanical checks (`PASS` / `FAIL` / `WARN` / `INFO`). Every `FAIL` is a hard gate: polishing is not complete until they are zero and what the report lists under "Not checked" has been checked by hand. `WARN` findings should be cleared unless the venue's live IFA page has an explicit waiver. `CANDIDATE` findings (heuristic) are review prompts, never verdicts; they never affect the exit code.
 
     Read `../stat-shared-references/stat-latex-audit.md` for interpretation, severity semantics, the cross-file ref bug worked example, and venue-profile maintenance guidance. Do not duplicate the script's check list in prose; if a finding is unclear, consult the file.
 
-    Exit code `0` = no mechanical FAIL. Exit code `1` = at least one mechanical FAIL. Exit code `2` = invocation error. The audit's report file `audit/LATEX_AUDIT_REPORT.md` includes provenance (`script_version`, `rules_version`, `rules_digest`) for traceability.
+    Exit code `0` = no mechanical FAIL among what was checked. Exit code `1` = at least one mechanical FAIL. Exit code `2` = invocation error. The audit's report file `audit/LATEX_AUDIT_REPORT.md` includes provenance (`script_version`, `rules_version`, `rules_digest`) for traceability.
 15. **Citation identity and bibliography hygiene audit.** This is the polishing-time citation audit; the checks below are self-contained. It does **not** replace the literature-relative novelty and comparative-claim audit in `../stat-shared-references/stat-positioning-and-claims.md`, the theorem-import checks in `proof-writer`'s `## Cited Results Audit`, or the undefined-citation and template checks in the script run in Step 14.
 
     Checks:
@@ -483,17 +478,17 @@ The order matters. Polishing prose on top of an overclaim makes the overclaim mo
 
     **Not in scope**: this step does not decide novelty, adjudicate whether a comparative claim is true in the literature, verify that an imported theorem justifies a proof step, or repair compile-level citation failures.
 
-16. **Journal-style match check.** On a whole manuscript, run `python ~/.claude/skills/stat-shared-references/scripts/prose_metrics.py --main <root .tex> --bands ~/.claude/skills/stat-shared-references/exemplar_prose_bands.json --venue <AoS|JRSS-B|JASA|Biometrika>` before and after the pass. Review each CANDIDATE against `stat-exemplar-calibration.md`: fix it, or keep it when the paper type or venue justifies it (e.g., "this introduction is outside the Biometrika range; compress it"). Never edit only to move a number: a low `connective_share_inner` calls for reading the passage for missing links, not for adding connectives. For a pasted excerpt, whole-paper metrics are unavailable; use the qualitative patterns only. Outside AoS, JRSS-B, JASA and Biometrika, omit `--venue`; the comparison is then pooled over the four journals. If the Step 18 second pass runs, pass the script output and the path of the calibration reference to Codex in prompt (C) of Step 18.1.
+16. **Journal-style match check.** On a whole manuscript, run `python3 "$HOME/.claude/skills/stat-shared-references/scripts/prose_metrics.py" --main main.tex --bands "$HOME/.claude/skills/stat-shared-references/exemplar_prose_bands.json" --venue JASA` before and after the pass, with the paper's own root file and `--venue` AoS, JRSS-B, JASA or Biometrika. Review each CANDIDATE against `stat-exemplar-calibration.md`: fix it, or keep it when the paper type or venue justifies it (e.g., "this introduction is outside the Biometrika range; compress it"). Never edit only to move a number: a low `connective_share_inner` calls for reading the passage for missing links, not for adding connectives. For a pasted excerpt, whole-paper metrics are unavailable; use the qualitative patterns only. For another venue omit `--venue`; the comparison is then pooled over the four journals. If the Step 18 second pass runs, pass the script output and the path of the calibration reference to Codex in prompt (C) of Step 18.1.
 17. **Final venue check.** Read `stat-venue-checklists.md` for the target venue and confirm every venue-specific requirement Step 14 cannot mechanically verify:
     - **Cover letter** is ready (separate file or portal text box per the venue)
-    - **AI disclosure** block is present in the manuscript
+    - **Statement on AI use** as Submission Facts asks; some venues want one even when no AI was used
     - **Data and code availability statements** are present
-    - **Reproducibility artifacts** for JASA: the Author Contributions Checklist (ACC) form is filled in and uploaded as supplementary material
-    - **Alt text** under each figure for Biometrika and Biostatistics (preceded by `Alt text:`)
+    - **Reproducibility artifacts** as the venue block asks and at the stage it names; JASA wants the Author Contributions Checklist with code and data at the invited revision, not at first submission
+    - **Alt text** for every figure: JASA, JRSS-B, Biometrika and Biostatistics (the last three under the caption, preceded by `Alt text:`)
     - **AMS subject classification** for IMS venues (AOS, AOAS, EJS, Bernoulli)
-    - **Author anonymization** matches the venue's peer-review setting
+    - **Anonymity** as Submission Facts gives it, in the manuscript, the supplement and the PDF metadata
 
-    Abstract word count, template conformance, and citation/ref/label/image cross-checks are already covered by Step 14's mechanical audit; if the script's exit code is `0` and there are no `WARN` findings outstanding, those items have passed.
+    Step 14's audit covers the citation, reference, label and figure cross-checks, and for JASA the page format and the length of the abstract. Such an item has passed when the audit checked it and raised nothing. Confirm by hand what its report lists under "Not checked", and at any other venue the length, the page format and the abstract, against Submission Facts.
 
 18. **Codex second-pass, as `CODEX_PASS` sets.** Invoke external senior-statistician review via Codex MCP (see next section). Its prompt (Step 18.1) has six parts: positioning and claim strength (A), Big Four standards, voice and story spine (B), journal-style match (C), template conformance (D), LaTeX integrity (E), and the line-level AI-tell audit (F). Disagreements between the two audits signal genuine ambiguity worth surfacing to the author.
 
@@ -708,14 +703,7 @@ Save to `POLISHING_REVIEW.md` in the project root, in the format from `../stat-s
 
 When the manuscript is over the venue's page limit by a small amount (one to three pages), or when a single section needs to be trimmed to fit a column-balanced layout, run a page-fit micro-edit pass rather than restructuring.
 
-Big Four page caps that commonly trigger this pass:
-
-- JASA T&M: 35 pages, double-spaced, 12 pt
-- JASA ACS: 35 pages, double-spaced, 12 pt
-- AoS: 30 pages double-spaced
-- Biometrika main paper: 25 pages typeset (Miscellanea: 8 pages)
-- JRSS-B: no hard cap but length is screened editorially; papers over 30 typeset pages face headwinds
-- AOAS: typically 20-25 pages
+The lengths are in the Submission Facts table of `../stat-shared-references/stat-venue-checklists.md`. Compare like with like: some venues count double-spaced manuscript pages and others pages in the journal's own template, some count references and others do not.
 
 The pass is local, reversible compression or expansion with a target word or page delta. Apply paragraph by paragraph.
 
@@ -741,7 +729,7 @@ What to expand only when needed:
 
 - An assumption that the reader cannot follow without an extra sentence
 - A theorem statement whose contribution is unclear from the formal claim alone
-- A figure caption whose takeaway is not stated
+- A figure whose takeaway the text does not state
 
 After the pass, recompute the page count. Do not loop endlessly: if two passes have removed less than half a page each, the manuscript is at its natural length and the cut must come from structure, not from prose.
 
@@ -781,7 +769,7 @@ Do not try to satisfy all three readers in the same paragraph. The introduction 
 
 ### Mode: Formal-Statement Pass (moved)
 
-Moved to `/stat-theory-polish` (its `references/formal-statement-pass.md`), which now owns theorem, assumption and proof presentation, including equivalence-preserving formalization. This skill keeps whole-paper prose; route statement-form and proof-readability work there.
+Moved to `/stat-theory-polish` (`../stat-theory-polish/references/formal-statement-pass.md`), which now owns theorem, assumption and proof presentation, including equivalence-preserving formalization. This skill keeps whole-paper prose; route statement-form and proof-readability work there.
 
 ### When to skip the Codex pass
 
@@ -798,7 +786,7 @@ Under `optional`, skip it in any of these cases; under `mandatory`, only the las
 - **Match the polish to the paper type**. Theory polishing emphasizes theorem and assumption precision. Methodology polishing balances method and empirics. Application polishing emphasizes data description, application depth, and substantive findings.
 - **Positioning and claim audit before style**. Every polishing pass that touches the abstract, introduction, contribution list, theorem statements, or discussion must run the positioning audit and the technical claim strength audit first. Polishing prose on top of an overclaim makes the overclaim more confidently stated; polishing prose on top of a weak positioning hides the weakness. Read `../stat-shared-references/stat-positioning-and-claims.md`.
 - **Literature support for every comparative claim**. Comparative claims ("weaker assumptions than", "first to", "improves the rate from") require verified literature support. If the support is not in `PRIOR_WORK_MATRIX.md` or `CLAIM_SUPPORT_MAP.md`, search for it before polishing.
-- **Template conformance is non-negotiable**. Read `../stat-shared-references/stat-latex-audit.md`. The `\documentclass`, packages, line spacing, margins, font, and `.bst` must match the venue requirement before polishing is declared complete. JASA requires double-spaced manuscript; Biometrika and Biostatistics require alt text under each figure legend; IMS journals use the `imsart` class with the right option.
+- **Template conformance is non-negotiable**. Read `../stat-shared-references/stat-latex-audit.md`. The `\documentclass`, packages, line spacing, margins, font, and `.bst` must match the venue requirement (`../stat-shared-references/stat-venue-checklists.md`) before polishing is declared complete. The script checks class, packages and page for JASA only; compare the `.bst`, and everything at another venue, by hand.
 - **LaTeX integrity is non-negotiable**. The manuscript must compile cleanly with no undefined references, no undefined citations, no missing image files, and no fatal log warnings. For `SUPPLEMENT_MODE = separate_self_contained`, the supplement and main paper must each compile independently with no cross-file `\ref` or `\cite`.
 - **Journal-style match is measured, not recalled**. Run the Step 16 `prose_metrics.py` command before and after the pass, and check the logic and terminology patterns in `../stat-shared-references/stat-exemplar-calibration.md`. A CANDIDATE is a prompt to look, not an error; deviations justified by paper type or venue stay.
 - **Do not invent**. Polishing improves prose, not content. Flag content concerns; do not paper over them.

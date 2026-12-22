@@ -30,7 +30,9 @@ All policies are subject to change. The `Last checked` discipline in `stat-venue
 
 ## What the Reproducibility Artifact Must Contain
 
-For a methodology or application paper, the replication artifact should be sufficient to regenerate every figure, every table, and every numerical claim in the main paper from the supplied data and the supplied code, on a fresh machine, in a documented runtime.
+For a methodology or application paper, the replication artifact should be sufficient to regenerate every figure, every table, and every numerical claim in the main paper from the data of the analysis and the supplied code, on a fresh machine, in a documented runtime.
+
+When the data are restricted, only a person with access to them can do this. The artifact then holds the code, the way to obtain the data, and, where the authors can supply one, a synthetic dataset on which the whole workflow runs. Reproducing the reported numbers from the original data and running the workflow on synthetic data are two different claims: the checklist and the statements below say which one is made.
 
 ### Code
 
@@ -55,7 +57,7 @@ If the data are simulated, the seed and the data-generating process must be in t
 
 ### Reproducibility report
 
-- A short narrative (one to two pages, included in the supplement) listing each figure and table in the paper, the script that produces it, the seed used, the runtime, and any non-determinism caveats
+- A short narrative (one to two pages, included in the supplement) listing each figure and table in the paper, the script that produces it, the seed used, the runtime, the number of failed runs and how they were handled, and any non-determinism caveats
 - A `sessionInfo()` output (R) or `pip freeze` output (Python) or equivalent, recording the environment in which the artifacts were produced
 - Hash sums or git commit IDs that identify the exact code version that produced the included results
 
@@ -80,7 +82,7 @@ Fix: run the code in a fresh container or virtual machine before submission. If 
 - Data used under a data-use agreement that prohibits redistribution
 - Sensitive data (health records, geolocation, demographics) shared without proper anonymization
 
-Fix: distinguish between data that is genuinely public (with a permanent URL or DOI), data that requires application (describe the process), and data that cannot be redistributed (provide a synthetic dataset that mimics the structure and explain the path to the real data).
+Fix: distinguish between data that is genuinely public (with a permanent URL or DOI), data that requires application (describe the process), and data that cannot be redistributed (explain the path to the real data, and provide a synthetic dataset that mimics the structure if the agreement allows one). A synthetic dataset demonstrates the workflow and checks the computation. It cannot show that the reported numbers are reproducible; for that, a person with access to the real data runs the same code.
 
 ### Simulation results that are not reproducible
 
@@ -125,7 +127,7 @@ Run before final compile.
 - [ ] All data files are documented with a data dictionary
 - [ ] All seeds are set explicitly and recorded
 - [ ] Simulation studies regenerate the published figures and tables bit-identical
-- [ ] Application analyses regenerate the published figures and tables bit-identical, or the source of non-determinism is documented
+- [ ] Application analyses regenerate the published figures and tables from the original data bit-identical, or the source of non-determinism is documented. With restricted data the authors run this check themselves and the report says so; a synthetic dataset, if there is one, runs the workflow to the end
 - [ ] Runtime for each major artifact is recorded
 - [ ] Code has a license file
 - [ ] Citation file references the paper as the canonical citation
@@ -149,11 +151,11 @@ State whether the data are public, restricted, or simulated. If public, give the
 
 ### Code availability statement
 
-State the location of the code (repository URL, DOI of a release, or supplementary file). State the license. State that the code regenerates the figures, tables, and numerical results in the paper.
+State the location of the code (repository URL, DOI of a release, or supplementary file). State the license. State that the code regenerates the figures, tables, and numerical results in the paper, and from which data: those supplied, or those that the reader has to obtain.
 
 ### Reproducibility statement
 
-For application papers, a one-sentence statement that the application results are reproducible from the supplied data and code, or that the application is reproducible from a synthetic dataset with the path to the restricted real data documented separately.
+For application papers, a one-sentence statement that the application results are reproducible from the supplied data and code. When the data are restricted, say instead that the reported numbers need the original data and how to obtain access. When a synthetic dataset is supplied, add that it runs the full workflow and does not reproduce those numbers.
 
 These three statements are typeset in plain prose without bullets in body sections. They are a Big Four convention, not an ML conference checklist.
 

@@ -6,7 +6,7 @@ Policy sources (this file encodes existing policy; it introduces none):
 - Verification floors: citation-purpose-protocol.md, "Verification Gate by
   Site x Purpose" (its sign-off row is SIGNOFF_FLOORS), and
   cited-results-lock-protocol.md, "Consistency Validation".
-- State order: cache-verification-states.md (4 states).
+- State order: cache-verification-states.md (4 states), in citation_lock.py.
 - Inbox warning thresholds and the hard-fail/warn split: the Statlib-review
   Codex dialogue, threadId 019fbdf0-0438-7b62-b22f-75349d01e175 — current-
   project gate breaches block; global backlog only warns. Rationale: Statlib's
@@ -20,18 +20,7 @@ Policy sources (this file encodes existing policy; it introduces none):
 Bump RULES_VERSION on any change.
 """
 
-RULES_VERSION = "1.2.0"
-
-# Columns of the manifest table (citation-purpose-protocol.md, schema).
-COLUMNS = 10
-
-# cache-verification-states.md, ascending trust.
-STATE_ORDER = [
-    "unverified_extract",
-    "source_checked",
-    "independently_checked",
-    "human_signed",
-]
+RULES_VERSION = "1.3.0"
 
 # Purposes whose claim rests on the cited result (cited-results-lock-protocol.md).
 HIGH_STAKES_PURPOSES = {"load_bearing", "benchmark_claim", "comparative"}
@@ -48,9 +37,6 @@ SIGNOFF_FLOORS = {
     "background_motivation": "source_checked",
     "attribution": "independently_checked",
 }
-
-# The purpose of the row that records a removal; it has no floor.
-RETIRED = "none"
 
 # While drafting, only these purposes are gated. attribution credits the owner of a result the paper proves
 # locally (proof-architecture-register.md): the source must be inspected while drafting, and the claimed

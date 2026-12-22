@@ -28,10 +28,11 @@ Located in `stat-shared-references/`. The six skills share them.
 | File | What it covers |
 |---|---|
 | `stat-writing-principles.md` | Narrative arc, paper types, abstract formulas, introduction structure |
-| `stat-exemplar-calibration.md` | What 16 recent Big Four papers (AoS, JRSS-B, JASA, Biometrika; 2018-2025) actually do: measured length and punctuation profile, logic of each part (introduction moves, section openings, framing of results, simulation and data narration, discussion), standard vocabulary with a colloquial-to-standard map, house rules stricter than practice, venue tendencies |
+| `stat-exemplar-calibration.md` | What 16 recent Big Four papers (AoS, JRSS-B, JASA, Biometrika; 2018-2025) and 25 papers accepted in 2026 actually do: measured length and punctuation profile, logic of each part (introduction moves, section openings, framing of results, simulation and data narration, discussion), standard vocabulary with a colloquial-to-standard map, house rules stricter than practice, venue tendencies |
 | `stat-style-discipline.md` | Punctuation discipline (em-dash, colon, semicolon), emphasis-formatting discipline (no bold/italic in prose, venue table), AI-template removal, AI-vocab watchlist, Biometrika-style house bans (note that, is given by, homemade acronyms), COPSS-style scholar voice, paragraph and bullet discipline |
-| `stat-figure-design.md` | No titles in figures, caption discipline with sentence-style + per-venue table, statistical-question-driven figure-type selection, Big Four guardrails (no violins without sample support, no broken axes, no dual-y, no inset legends in Biometrika, no 3D, no pie, no splash framework figures), legend placement, sizing for journal columns, multi-panel rules |
-| `stat-theory-writing.md` | The one style standard for theory (drafting, repair, polish): theorem statements, assumption blocks, concise human proofs, one main line for the supplement, rate comparison tables, minimax lower bound arguments |
+| `stat-evidence-checks.md` | What a reader needs to judge a simulation or a data analysis: six checks (multiple testing, data overlap, missing data, failed runs, type of band, choice of setting), Monte Carlo error, when a rate needs evidence, validation by goal, and the block that review prompts paste |
+| `stat-figure-design.md` | No titles in figures, short captions (content, panels, units, uncertainty) with a per-venue table, statistical-question-driven figure-type selection, Big Four guardrails (no violins without sample support, no broken axes, no dual-y, no inset legends in Biometrika, no 3D, no pie, no splash framework figures), legend placement, sizing for journal columns, multi-panel rules |
+| `stat-theory-writing.md` | The one style standard for theory (drafting, repair, polish): theorem statements, assumption blocks, concise human proofs, one main line for the supplement, comparison tables when the contribution needs one, minimax lower bound arguments |
 | `stat-application-writing.md` | Application paper structure (data-first narrative), §2 Data and Background, §6 Application section, validation, domain interpretation |
 | `stat-positioning-and-claims.md` | Positioning audit, technical claim strength audit, `CLAIM_SUPPORT_MAP.md` artifact, literature search protocol, common overclaim patterns |
 | `stat-codex-dialogue.md` | Dialogue discipline for Codex MCP reviews: discuss until convergence rather than apply wholesale; when to accept, when to push back, when to log disagreement |
@@ -57,9 +58,10 @@ guard is what keeps a green run from being mistaken for a verified manuscript.
 | `bound_terms_check.py` | Term-level check of a simulated bound (envelope with the Monte Carlo error of both sides, tightness, term reconciliation, per-term level and form, exponents, shares); mechanical half of `theory-simulation` Step 1C′, imports `stat_consistency`; `--selftest` | 1 on failed check |
 | `routing_lint.py` | Every owner skill and artifact named in `stat-review-routing.md` exists (referential integrity only, never routing correctness) | 1 on dangling reference |
 | `review_regression.py` | Canonical concerns (`CS#`/`PW#`/`TR#`/theorem labels) raised in a prior `MOCK_REVIEW.md` are still dispositioned in the current one | 1 on a silently dropped concern |
-| `cache_queue_lint.py` | Citation verification floor in `cited_results.lock.md`: while drafting, high-stakes rows at `independently_checked` and `attribution` rows (credit for a re-proved result) at `source_checked`; with `--require-signed`, the sign-off floor of every purpose. Only the row in force counts: a later row for the same site, reference and purpose supersedes the earlier one, and `replaces:` retires another purpose. Inbox backlog as WARN | 1 on a row in force below its floor or a manifest it cannot read, 2 on a wrong call |
+| `cache_queue_lint.py` | Citation verification floor in `cited_results.lock.md`: while drafting, high-stakes rows at `independently_checked` and `attribution` rows (credit for a re-proved result) at `source_checked`; with `--require-signed`, the sign-off floor of every purpose. Only the row in force counts: a later row for the same site, reference and purpose supersedes the earlier one, and `replaces:` retires another purpose. Inbox backlog as WARN | 1 on a row in force below its floor or a manifest it cannot read, 2 on a wrong call or a missing file; `--list-queue` is no gate and returns 0 |
+| `citation_lock.py` | Library, the same file in both repositories: reads the table of `cited_results.lock.md` and says which rows are in force and what a row still lacks to stand in for a proof, for the script above and for the checks of proof decisions and replaced proofs in `stat-theory-skills` | n/a |
 | `tex_theorems.py` | Library, the same file in both repositories: which environments state results, what the title of a proof names, printed numbers through the `.aux` | n/a |
-| `prose_metrics.py` | Prose profile of a manuscript's main text (abstract and introduction length, paragraph and sentence length, commentary after results, punctuation, filler, hype and `we` rates, sentence-initial connectives) compared with the p10–p90 bands of 16 recent Big Four papers in `exemplar_prose_bands.json`; values outside a band are candidates for review, never errors | 0 when the paper was measured, 2 on a wrong call or an unusable file |
+| `prose_metrics.py` | Prose profile of a manuscript's main text (abstract and introduction length, paragraph and sentence length, commentary after results, punctuation, filler, hype and `we` rates, sentence-initial connectives) compared with the p10–p90 bands of two groups in `exemplar_prose_bands.json`: 16 recent Big Four papers and 25 papers accepted in 2026. A value above both bands is a candidate for review, never an error, and so is one below both, except for habits such as hedges and semicolons, where a low value is no concern. With `--venue`, six measures of length and structure are judged by the range observed at that venue, and not at all when a group has no such range; the others keep the pooled comparison | 0 when the paper was measured, 2 on a wrong call or an unusable file |
 
 Theory papers built from proof packages also pass `proof_architecture_check.py` (from
 `stat-theory-skills`) before drafting (`stat-paper-write` Step 2.6). The check covers
@@ -98,9 +100,10 @@ re-growing, and the method for testing a rewritten one.
   route, write an `EXPECT.md`, run the skill in a **fresh context** three times, check
   mechanically, and pass at ≥ 2 of 3 with no forbidden failure.
 
-Current status against the budgets: `stat-theory-polish` (226), `stat-mock-review` (209) and
-`stat-paper-writing` (578) are inside; `stat-polishing` (799) sits at the edge; `stat-paper-plan`
-(849) and `stat-paper-write` (1197) are over and are the next compression targets.
+Current status against the total budget: all six are inside. `stat-mock-review` (212),
+`stat-theory-polish` (226), `stat-paper-write` (541), `stat-paper-plan` (591), `stat-paper-writing`
+(616), `stat-polishing` (643). Long templates and review prompts are in the `references/` folders of
+`stat-paper-plan`, `stat-paper-write`, `stat-polishing` and `stat-theory-polish`.
 
 ## Design Philosophy
 
@@ -110,13 +113,13 @@ Three principles shaped the family.
 
 **The prose should read like a senior statistician wrote it.** `stat-style-discipline.md` is strict about punctuation (at most one em-dash per paper, colons and semicolons only at the rate published papers use them, no prose parentheticals), emphasis formatting (no manual bold or italic for rhetorical importance; reserved for journal-conventional objects like theorem class headers and first-use term definitions), AI-template removal (no formulaic openings, empty connectives, watchwords like "delve" or "pivotal", hedge-stacking), Biometrika-style house bans (`Note that`, `is given by`, homemade method acronyms), and COPSS-style voice (confidence without hype, plain verbs, connective restraint, mathematical precision over praise).
 
-**Figures and tables have one rule above all: no titles inside the figure.** Information moves to the caption. Legends do not overlap data. Captions are self-contained. `stat-figure-design.md` enforces this.
+**Figures and tables have one rule above all: no titles inside the figure.** The caption says what is plotted, the panels, the units and the uncertainty, in one to three sentences, and the text says what to conclude. Legends do not overlap data. `stat-figure-design.md` enforces this.
 
 ## External Review via Codex
 
 Every skill integrates [Codex](https://github.com/openai/codex) (via the codex-exec bridge, see Installation) for an independent senior-statistician review at `gpt-6.3-astra` with `model_reasoning_effort: medium`. Codex catches positioning and claim-strength issues that Claude polishing misses, because it brings a different model family's judgment.
 
-The default `REVIEW_MODE = both` runs Claude internal review on every round and Codex external review on the final round.
+With the default `REVIEW_MODE = both`, Claude reviews first and Codex last: two passes over a plan or a draft, and in the improvement loop Claude in the rounds before the last one, Codex in the last.
 
 **Codex is a dialogue partner, not an oracle.** The skill family treats Codex review as a conversation toward convergence, not a directive to be applied wholesale. For each Codex criticism, the author decides one of three outcomes: accept (apply the fix), push back via `mcp__codex__codex-reply` (provide context Codex lacked), or log disagreement (document both positions). The dialogue typically runs 2 to 4 rounds before convergence or diminishing returns. `stat-shared-references/stat-codex-dialogue.md` codifies the protocol.
 
@@ -129,7 +132,7 @@ This matters in practice: Codex is reliably right on AI-template detection, vagu
     builds PAPER_PLAN.md, PRIOR_WORK_MATRIX.md, TECHNICAL_RISK_REGISTER.md
                 ↓
 figures (stat-figure-design.md)
-    EDA figures, simulation tables, rate comparison plots
+    EDA figures, simulation tables, method comparisons
                 ↓
 /stat-paper-write
     builds CLAIM_SUPPORT_MAP.md, drafts LaTeX section by section,

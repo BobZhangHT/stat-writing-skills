@@ -52,6 +52,26 @@ If `PAPER_TYPE = auto`, infer from inputs:
 
 If signals are mixed, ask the user explicitly. The paper type determines section structure, theory depth, and length allocation.
 
+## Files, Gates and End States
+
+The project root is the folder that holds, or will hold, `paper/`: the current folder unless the user names another. `<project-name>` is the name of that folder unless the user gives one.
+
+| File, in the project root | Step | What has to hold before drafting |
+|---|---|---|
+| `PAPER_PLAN.md` | 1-6, 8 | every theorem, claim and finding is matched to its evidence, present or planned, and the evidence checks are answered for every simulation and data analysis |
+| `PROOF_ARCHITECTURE.md`, if there are proof packages | 3 | `proof_architecture_check.py --stage plan` exits 0, run with `--lock` once the lock file exists. Its INFO lines are work for drafting and keep no plan a DRAFT |
+| `PRIOR_WORK_MATRIX.md` | 5.5 | 5 to 10 rows, every one with `Citation Verified = yes`; a row with `Novelty Risk = HIGH` is reframed or matched to evidence |
+| `TECHNICAL_RISK_REGISTER.md` | 5.6 | the author has signed off every `CRITICAL` and `HIGH` row; and whatever the severity, a risk to a claim of the abstract, introduction, contribution list or discussion is `CLOSED`, or the claim is downgraded in writing |
+| `papers/<project-name>/cited_results.lock.md` | 3, 5.7 | the file exists and still has the rows it had. A row is in force for each matrix row that resolves to a cache entry, and for each `IMPORT` or `REPROVE_ATTRIBUTED` row of the proof register, at its Lock site, for its Reference and with a purpose that its decision allows (Step 3) |
+| `PAPER_PLAN_REVIEW.md` | 7 | the passes of `REVIEW_MODE` have run, and every issue, minor ones too, is fixed, answered or recorded as a disagreement |
+
+`PAPER_PLAN.md` carries one of two states. The state sums up the files when it was written; if a file has changed since, the table decides and the state is corrected:
+
+- **READY**: everything in the last column holds.
+- **DRAFT**: something does not. Write what is missing first under "Next Steps", with what would close it and who has to act, and tell the user. A DRAFT plan is a useful result; drafting the paper waits for READY.
+
+A sign-off comes from the author, and a `yes` from a check that was run. Never fill in either to reach READY.
+
 ## Workflow
 
 ### Step 1: Extract Claims, Theorems, Data, and Evidence
@@ -66,7 +86,7 @@ Read all available documents. What to extract depends on paper type.
 4. **Assumptions** needed for each result
 5. **Evidence**: which simulations verify which theorems, which real data demonstrates practical value
 6. **Known limitations**
-7. **Rate comparisons** with existing literature
+7. **The closest prior result** for each main result, and what improves on it: a rate, an assumption, a property or a concept
 
 **For application papers, additionally extract (often this is the dominant input):**
 
@@ -77,50 +97,38 @@ Read all available documents. What to extract depends on paper type.
 5. **Limitations of current domain practice**: what standard methods are used and why they are inadequate
 6. **Substantive findings**: what the analysis revealed about the scientific question
 7. **Comparison methods**: which methods practitioners use that should be benchmarked
-8. **Validation strategy**: holdout, cross-validation, sensitivity analyses
+8. **Validation strategy**: the kind that fits the goal, prediction or inference (`../stat-shared-references/stat-evidence-checks.md`)
 9. **Reproducibility**: data availability, code, computational requirements
 10. **Light theoretical results** (typically 1-2 main theorems max)
 
-Build a **Theorems-Evidence Matrix**:
+Build the matrices below. The columns are fixed; `references/matrix-examples.md` shows filled rows.
+
+**Theorems-Evidence Matrix**, one row per numbered result. `Verified by` names the simulation or comparison that the paper relies on, or says why there is none; `Status` is Proved, Proof planned or Open.
 
 ```markdown
 | Result | Statement (informal) | Assumptions | Verified by | Status |
 |--------|---------------------|-------------|-------------|--------|
-| Thm 1 (Upper bound) | Rate n^{-2s/(2s+d)} for estimator | (A1)-(A3) | Sim 1, Fig 2 | Proved |
-| Thm 2 (Lower bound) | Minimax lower bound matches | Construction inside (A1)-(A3), same loss | N/A (information-theoretic) | Proved |
-| Thm 3 (CLT) | Asymptotic normality | (A1)-(A4) | Sim 2 (coverage) | Proved |
-| Prop 1 (Computation) | O(n log n) algorithm | — | Sim 3 (timing) | Proved |
 ```
 
-Also build a **Claims-Evidence Matrix** (parallel to the existing paper-plan style):
+**Claims-Evidence Matrix**, one row per claim that the abstract, the introduction or the discussion will make. `Status` is Supported, Partially supported or Open.
 
 ```markdown
 | Claim | Evidence | Status | Section |
 |-------|----------|--------|---------|
-| Minimax optimal rate | Thm 1 + Thm 2 | Supported | §3 |
-| Weaker assumptions than prior work | Assumption comparison | Supported | §2, Remark 1 |
-| Practical computational efficiency | Prop 1 + Sim 3 | Supported | §4, §5 |
-| Works on real data | Real data analysis | Partially supported | §6 |
 ```
 
-**For application papers, additionally build a Findings-Evidence Matrix** (this is often the most important planning artifact for application papers):
+**Findings-Evidence Matrix**, for application papers and often their most important planning artifact. An exploratory finding is marked as one, with the number of patterns examined, and its validation uses data that did not suggest it or a correction for the selection.
 
 ```markdown
 | Finding | Statistical evidence | Validation | Domain significance | Section |
 |---------|---------------------|------------|--------------------|---------|
-| [Finding 1: specific scientific claim] | [estimates with CI from §6] | [holdout/CV result] | [why this matters to the field] | §6.2 |
-| [Finding 2: contrast with prior view] | [comparison with standard method] | [sensitivity analysis] | [implications for practice] | §6.3 |
-| [Finding 3: novel pattern] | [exploratory finding with confirmatory test] | [cross-validation] | [opens new questions] | §6.4 |
 ```
 
-And a **Data-Challenges Matrix**:
+**Data-Challenges Matrix**, for application papers. For missing data the response starts with the target parameter and the mechanism.
 
 ```markdown
 | Data feature | Statistical challenge | Methodological response |
 |--------------|----------------------|------------------------|
-| [e.g., spatial dependence] | Standard iid assumption fails | Hierarchical spatial model in §3.1 |
-| [e.g., informative missingness] | Complete-case bias | Joint modeling of missingness in §3.2 |
-| [e.g., high dimensionality with sparsity] | Curse of dimensionality | Regularized estimation in §3.3 |
 ```
 
 These matrices ensure that the application paper's structure flows from data → challenge → method → finding, rather than from method → demonstration.
@@ -136,7 +144,7 @@ Before committing to a structure, read `../stat-shared-references/stat-writing-p
 1. Introduction (2-3 pages)
 2. Problem Setup and Assumptions (2-3 pages)
 3. Main Results (3-5 pages)
-   — theorem statements, rate comparisons, discussion
+   — theorem statements, comparison with the closest prior results
 4. Estimation / Methodology (1-2 pages)
    — the estimator/test/procedure if not already in Setup
 5. Simulation Studies (2-3 pages)
@@ -191,7 +199,7 @@ Before committing to a structure, read `../stat-shared-references/stat-writing-p
    — analysis setup
    — main analysis with substantive findings
    — comparison with existing approaches in the field
-   — validation (holdout, CV, sensitivity)
+   — validation that fits the goal (prediction or inference)
    — substantive interpretation
 7. Discussion (1-2 pages)
    — substantive findings summary
@@ -199,8 +207,8 @@ Before committing to a structure, read `../stat-shared-references/stat-writing-p
    — practical recommendations for practitioners
    — limitations
    — extensions and open questions
-— Supplement: detailed data description, full proofs,
-  additional simulations, additional analyses, software docs
+— Supplement: full proofs, data description, additional
+  simulations, additional analyses, software docs
 ```
 
 **Application paper alternative (heavily validated):**
@@ -218,6 +226,8 @@ Before committing to a structure, read `../stat-shared-references/stat-writing-p
 
 Use the alternative when validation is itself a major contribution (e.g., demonstrating robustness across multiple datasets or settings).
 
+A requirement for the data section, the simulations, the application or the validation belongs to the role of the section. It holds under whatever number the plan gives that section, and a planned validation section carries the validation.
+
 Read `../stat-shared-references/stat-application-writing.md` before locking in the application paper structure.
 
 **COLT/ALT theory paper** (12 pages before the appendix: the limit at COLT; at ALT, which sets none, a planning budget, because reviewers need not read further):
@@ -234,177 +244,16 @@ Read `../stat-shared-references/stat-application-writing.md` before locking in t
 
 ### Step 3: Section-by-Section Planning
 
-For each section, specify:
+Fill the template for the paper type in `references/section-plan-templates.md`: one for theory and methodology papers, one for application papers. For each section it asks for the content, the planned figures and tables, and the estimated length. An application paper gives the most space to the data section and the application, and its simulations are built from the data.
 
-```markdown
-### §0 Abstract
-- **Problem**: [the specific statistical problem addressed]
-- **Gap**: [what is unknown or suboptimal]
-- **Main result**: [theorem in plain language, with rate]
-- **Approach**: [proof technique or method, in one sentence]
-- **Verification**: [simulation or data confirmation]
-- **Implication**: [what this enables]
-- **Estimated length**: within the venue's limit (Submission Facts in `stat-venue-checklists.md`); Biometrika abstracts run 110-140 words
-- **Self-contained check**: understandable without the paper?
+Two decisions are taken here and not left to drafting:
 
-### §1 Introduction
-- **Problem motivation**: [why this problem matters, specific not generic]
-- **Prior work and gap**: [what is known, what rates exist, what's open]
-- **Contribution**: [main result(s) in plain language]
-- **Proof technique overview**: [key insight, novel tools]
-- **Contributions**: [prose, or 2-4 numbered items; specific, verifiable, each with its condition]
-- **Results preview**: [strongest result surfaced early]
-- **Paper organization**: [optional; roadmap of remaining sections]
-- **Key citations**: [5-10 papers to position against]
-- **Estimated length**: 2-3 pages
+- **Comparison with prior work.** For each main result, name the closest prior result and what improves on it. Plan a table when the contribution is easier to see beside several prior results; the contribution decides whether it compares rates, assumptions, properties or concepts ("Comparison Tables" in `../stat-shared-references/stat-theory-writing.md`). Otherwise plan the sentence that follows the theorem.
+- **Evidence.** Answer the six checks of `../stat-shared-references/stat-evidence-checks.md` for every planned simulation and data analysis: multiple testing, data overlap, missing data, failed runs, type of band, choice of setting. Fix the kind of validation by the goal, before there are results.
 
-### §2 Problem Setup / Model / Assumptions
-- **Model**: [formal model specification]
-- **Notation**: [key symbols defined here]
-- **Assumptions**: [list with labels (A1), (A2), ...]
-- **Assumption discussion**: [which are standard, which are novel, comparison with prior work]
-- **Estimated length**: 2-3 pages
+**Proof plan** (papers with proof packages): reconcile `PROOF_ARCHITECTURE.md` against every package (`../stat-shared-references/proof-architecture-register.md`). Resolve each attribution-candidate, mint `SI-` rows for steps two or more results share, and assign Locations. For every `IMPORT` / `REPROVE_ATTRIBUTED` row, open the source and compare its statement with the obligation of the package. Only then add the row of `cited_results.lock.md` (Step 5.7 says how the file is created) and write its first two cells into the register, as Lock site and Reference. The purpose is `load_bearing` or `standard_tool` for an import and `attribution` for a re-proof. The bridge column holds `form: <constants, dimension, dependence>` for a standard tool, and the relation and the package obligation for a re-proof (`variant; PROOF_PACKAGE_x.md#O1`). Mark whatever is still open there with `TBD`: the gate goes by that mark. The script compares the source in the two files, for a re-proof also the obligation with the Sources of the row, and asks for the level and for these entries, filled in. Whether they are true, and whether the hypotheses of the source hold here, is known from this reading only. Such a row points to a cache entry, so the decision stays `PENDING` while its source has none, also when there is no cache at all. Then run `python3 "$HOME/.claude/skills/stat-shared-references/scripts/proof_architecture_check.py" --register PROOF_ARCHITECTURE.md --stage plan --lock "papers/<project-name>/cited_results.lock.md"`; leave `--lock` out only while that file does not exist. The INFO list, with every `PENDING` row in it, is the work left before `stat-paper-write` Step 2.6.
 
-### §3 Main Results
-- **Theorem statements**: [list each theorem/proposition]
-- **Rate comparison table**: [this paper vs prior work]
-- **Proof pointers**: [one global sentence, or a clause after each theorem; a sketch only for a theorem whose key idea is new and needed by the reader]
-- **Corollaries and remarks**: [only those the main line uses; extensions as one Discussion sentence, or an announced supplement section when the author wants one developed (`stat-theory-writing.md`, "Remark Patterns")]
-- **Estimated length**: 3-5 pages
-
-### §4 Estimation / Method (if separate from §2-3)
-- **Estimator/procedure definition**: [formal specification]
-- **Algorithm**: [pseudocode if applicable]
-- **Tuning parameters**: [how chosen, adaptive or oracle]
-- **Computational complexity**: [time and space]
-- **Estimated length**: 1-3 pages
-
-### §5 Simulation Studies
-- **DGP designs**: [list each data generating process]
-  - DGP 1: [model, parameter values, purpose]
-  - DGP 2: [model, parameter values, purpose]
-  - DGP 3: [adversarial/challenging case]
-- **Sample sizes**: [e.g., n = 100, 500, 2000, 10000]
-- **Number of replications**: [from the target precision of the main metric, e.g. coverage near 95% to within 0.5 points needs a standard error of 0.0025, about 7,600; a rejection rate near a small level $\alpha$ needs $(1-\alpha)/(\alpha\varepsilon^2)$ for relative error $\varepsilon$]
-- **Comparison methods**: [3-5 existing methods]
-- **Metrics**: [MSE, coverage, power, computation time, etc.]
-- **Rate verification**: [if a simulation is to support a rate: exact rate or upper bound, and the design for that kind of claim, `../stat-shared-references/rate-verification-designs.md`]
-- **Figures planned**:
-  - Fig X: [type, what it shows]
-  - Table X: [what it shows]
-- **Estimated length**: 2-4 pages
-
-### §6 Real Data Analysis (if applicable)
-- **Dataset**: [source, size, why appropriate]
-- **Preprocessing**: [steps, variables used]
-- **Comparison methods**: [same as simulations if possible]
-- **Domain interpretation**: [what the results mean substantively]
-- **Estimated length**: 2-3 pages
-
-### §7 Discussion
-- **Contribution summary**: [rephrased, not copied from intro]
-- **Connections to prior work**: [how results relate or improve]
-- **Limitations**: [assumptions that may be restrictive]
-- **Open problems**: [specific technical questions remaining]
-- **Extensions**: [natural generalizations]
-- **Estimated length**: 1-2 pages
-
-### Application Paper Section-by-Section Plan
-
-For application papers (PAPER_TYPE = `application`), use the following section plan instead of (or in addition to) the templates above.
-
-```markdown
-### §0 Abstract (application paper)
-- **Scientific question**: [what substantive question is being asked]
-- **Dataset**: [which dataset enables it]
-- **Statistical challenge**: [what data feature makes standard analysis inadequate]
-- **Proposed approach**: [method developed or adapted]
-- **Application finding**: [the most important discovery — name it]
-- **Validation**: [how the finding was checked]
-- **Implication**: [what this means for the domain]
-- **Estimated length**: within the venue's limit (Submission Facts in `stat-venue-checklists.md`)
-
-### §1 Introduction (application paper)
-- **Scientific question and stakes**: [first paragraph hook]
-- **Dataset introduction**: [brief, with relevance to the question]
-- **Statistical challenges**: [features that demand new methodology]
-- **Limitations of current approaches**: [what the domain does today, why it falls short]
-- **Proposed approach**: [high-level method description]
-- **Substantive findings preview**: [what the analysis discovered — crucial]
-- **Contributions**: [prose, or 2-4 numbered items, spanning methodology and findings]
-- **Organization**: [section roadmap]
-- **Estimated length**: 2-3 pages
-
-### §2 Data and Scientific Background (application paper)
-- **Domain context**: [1-3 paragraphs accessible to non-experts]
-- **Data source and collection**: [study design, time period, sampling]
-- **Data structure**: [sample size, variables, hierarchical/temporal structure]
-- **EDA figures planned**: [list — these often become key visuals]
-  - Fig X: [type, what it reveals]
-- **Descriptive table**: [variables, units, summary statistics]
-- **Statistical challenges revealed**: [pivot from data features to methodological need]
-- **Preprocessing**: [brief; details to supplement]
-- **Estimated length**: 2-4 pages
-
-### §3 Methodology (application paper)
-- **Model formulation**: [tied to data, not over-generalized]
-- **Estimation**: [estimator/algorithm scoped to the problem]
-- **Tuning parameter selection**: [practical guidance]
-- **Inference / uncertainty quantification**: [bootstrap, asymptotic CI, posterior]
-- **Computational considerations**: [implementation notes]
-- **Estimated length**: 3-4 pages
-
-### §4 Theoretical Properties (application paper — LIGHT)
-- **Main theorem(s)**: [1-2 max, with all assumptions]
-- **Conditions verification for the application**: [whether conditions hold for the data]
-- **Reference to supplement**: [where full proofs and extensions live]
-- **Estimated length**: 1-2 pages
-
-### §5 Simulation Studies (application paper)
-- **DGP designs informed by real data**:
-  - DGP 1: [mirrors real data characteristics — sample size, distributions, dependence]
-  - DGP 2: [stress test — more extreme conditions]
-  - DGP 3: [comparison setting matching prior literature]
-- **Sample sizes**: [include the real data n]
-- **Replications**: [from the target precision of the main metric, as in the methodology plan]
-- **Comparison methods**: [methods used by the domain practitioners]
-- **Metrics aligned with application**: [prediction error, calibration, coverage, etc.]
-- **Estimated length**: 2-3 pages
-
-### §6 Application / Real Data Analysis (application paper — CENTERPIECE)
-- **Analysis setup**: [restate question, describe analytic pipeline]
-- **Main analysis**:
-  - Sub-analysis 1: [what is fit, what is found, figure/table reference]
-  - Sub-analysis 2: [additional view or stratification]
-- **Comparison with existing approaches**: [domain-standard methods on same data]
-- **Validation**:
-  - Holdout / cross-validation strategy
-  - Sensitivity analyses (model specification, hyperparameters)
-  - Robustness across data subsets
-- **Substantive interpretation**: [what the findings mean for the domain]
-- **Figures planned** (3-6 high-quality figures, each with self-contained captions)
-- **Estimated length**: 4-6 pages
-
-### §7 Discussion (application paper)
-- **Substantive findings summary**: [what we learned about the scientific question]
-- **Methodological summary**: [what the method contributes]
-- **Practical recommendations**: [when and how to use, software, computation]
-- **Data limitations**: [selection, measurement, missingness]
-- **Methodological limitations**: [assumptions that may not hold elsewhere]
-- **Generalizability**: [where the method should extend, where it shouldn't]
-- **Open questions**: [scientific and methodological]
-- **Estimated length**: 1-2 pages
-```
-
-### Supplement
-- **Proof plan**: [which proofs go where]
-  - Proof architecture (papers with proof packages): reconcile `PROOF_ARCHITECTURE.md` against every package (`../stat-shared-references/proof-architecture-register.md`). Resolve each attribution-candidate, mint `SI-` rows for steps two or more results share, and assign Locations. For every `IMPORT` / `REPROVE_ATTRIBUTED` row, add its `cited_results.lock.md` row: purpose `load_bearing` or `attribution`, keyed by the register's Lock site. Then run `python3 "$HOME/.claude/skills/stat-shared-references/scripts/proof_architecture_check.py" --register PROOF_ARCHITECTURE.md --stage plan`. Its INFO list is the work left before `stat-paper-write` Step 2.6.
-  - App A: Proofs of main theorems (Thm 1, 2, ...)
-  - App B: Technical lemmas
-  - App C: Additional simulations
-  - App D: Additional data analysis (if applicable)
-- **Estimated length**: 20-40 pages
-```
+The rest of the supplement is planned in "Planning for Main and Supplement Separation" below.
 
 ### Step 4: Figure and Table Plan
 
@@ -417,10 +266,10 @@ For **theory and methodology papers**:
 |----|------|-------------|-------------|---------|----------|
 | Fig 1 | Conceptual | Problem illustration or method overview | manual | §1 | HIGH |
 | Fig 2 | Line plot | Rate check, in the form for its kind of claim (`../stat-shared-references/rate-verification-designs.md`) | sim results | §5 | HIGH if a simulation supports a rate |
-| Fig 3 | Box/violin | Method comparison across DGPs | sim results | §5 | HIGH |
+| Fig 3 | Box plot or dots with intervals | Method comparison across DGPs | sim results | §5 | HIGH |
 | Fig 4 | Line/scatter | Real data analysis results | data | §6 | MEDIUM |
-| Table 1 | Rate comparison | Prior bounds vs this paper | manual | §3 | HIGH |
-| Table 2 | Simulation | MSE/coverage comparison table | sim results | §5 | HIGH |
+| Table 1 | Comparison | This paper beside the closest prior results | manual | §3 | HIGH if a sentence cannot show it |
+| Table 2 | Simulation | MSE/coverage comparison, with replications and Monte Carlo error | sim results | §5 | HIGH |
 | Table 3 | Real data | Method comparison on real data | data | §6 | MEDIUM |
 ```
 
@@ -436,15 +285,15 @@ For **application papers** (figures are weighted toward §2 EDA and §6 applicat
 | Fig 3 | EDA | Secondary data feature (dependence, missingness, etc.) | real data | §2 | MEDIUM |
 | Table 1 | Descriptive | Variables, counts, summary statistics | real data | §2 | HIGH |
 | Fig 4 | Sim | Method comparison (informed by real-data DGPs) | sim results | §5 | HIGH |
-| Table 2 | Sim | Comparison metrics with SE | sim results | §5 | HIGH |
+| Table 2 | Sim | Comparison metrics, with replications and Monte Carlo error | sim results | §5 | HIGH |
 | Fig 5 | Application main | Primary analysis result | analysis | §6 | HIGH |
 | Fig 6 | Application | Comparison with domain-standard method | analysis | §6 | HIGH |
-| Fig 7 | Validation | Holdout / cross-validation results | analysis | §6 | HIGH |
-| Fig 8 | Sensitivity | Robustness to model choices | analysis | §6 | MEDIUM |
+| Fig 7 | Validation | Result of the validation planned for the goal | analysis | §6 | HIGH |
+| Fig 8 | Sensitivity | Main result under the alternatives to a modeling choice | analysis | §6 | MEDIUM if the conclusions rest on that choice |
 | Table 3 | Application | Estimated parameters with CI | analysis | §6 | HIGH |
 ```
 
-For application papers, **the EDA figures in §2 and the analysis figures in §6 are the paper's most important visuals**. Plan them carefully with self-contained captions.
+For application papers, **the EDA figures in §2 and the analysis figures in §6 are the paper's most important visuals**. Plan them carefully, with short captions and the reading of each figure in the text (`../stat-shared-references/stat-figure-design.md`).
 
 ### Step 5: Assumption Dependency Map
 
@@ -484,15 +333,17 @@ Use this schema:
 
 | ID | Reference | Venue/Year | Paper Type | Problem / Estimand / Setting | Closest Overlap With Our Paper | Their Main Result or Claim | Their Assumptions / Scope | Their Evidence | What They Do Not Do | Our Exact Delta | Evidence We Must Show | Read In Full | Citation Verified | Novelty Risk |
 |----|-----------|------------|------------|-------------------------------|-------------------------------|----------------------------|---------------------------|----------------|---------------------|-----------------|-----------------------|--------------|------------------|-------------|
-| PW1 | Smith and Jones (2024) | JRSS-B / 2024 | methodology | sparse additive regression with clustered errors | same estimand, same high-dimensional regime | adaptive estimator with prediction guarantee | sub-Gaussian noise, iid clusters, known sparsity upper bound | theory + simulations | no valid cluster-robust inference; no asymptotic normality | cluster-robust inference under finite fourth moments, plus Wald intervals | Theorem 1, Theorem 3, Table 1, Sim 2, real-data comparison | Theorem 2 read; Sec. 4 simulations skimmed | yes | HIGH |
 ```
+
+A filled row is in `references/matrix-examples.md`.
 
 Rules:
 - The matrix must contain 5-10 rows covering the closest existing work.
 - For each row, the `Our Exact Delta` column must be a sentence the author can defend in a referee report.
 - Any row with `Novelty Risk = HIGH` must be either reframed (so the delta is clearer) or matched to specific evidence the paper will show.
-- `Citation Verified` must be `yes` before the row is allowed to influence drafting. Use the DBLP/CrossRef workflow in the writing skill.
-- `Read In Full` records which parts of the cited paper were actually read (theorem, abstract, full paper). For comparative claims that depend on the cited paper's assumptions or rates, the relevant theorem must be read in full, not just the abstract. Citing a paper for what we assume it says is the most common source of overclaim in statistics papers. **Each `Read In Full` value should resolve to a literature cache entry**: format `paper:<bibkey>#<result_id>` per `literature-cache-protocol.md` (router in `~/.claude/skills/stat-shared-references/`, shipped by `stat-theory-skills`; the cache itself is `~/.claude/literature_cache/`). Cache hits at `independently_checked` or higher satisfy `Read In Full` without re-fetching; cache misses require the fresh-read protocol below and a cache write-back to the inbox. If the cache root does not exist, every lookup is a miss: run the fresh-read protocol, skip the write-back, and write `cache absent` in `Read In Full` beside what was read.
+- `Citation Verified` must be `yes` before the row is allowed to influence drafting. Use the DBLP and CrossRef commands in Step 4 of `../stat-paper-write/SKILL.md`.
+- Without network access, or when a source cannot be reached: build the rows from the papers in the project's own files, write `no` in `Citation Verified` with the reason, and list the searches still to be run. Do not add a paper from memory; without any paper the matrix has no rows. The plan stays a DRAFT.
+- `Read In Full` records which parts of the cited paper were actually read (theorem, abstract, full paper). For comparative claims that depend on the cited paper's assumptions or rates, the relevant theorem must be read in full, not just the abstract. Citing a paper for what we assume it says is the most common source of overclaim in statistics papers. **Each `Read In Full` value should resolve to a literature cache entry**: format `paper:<bibkey>#<result_id>` per `../stat-shared-references/literature-cache-protocol.md` (shipped by `stat-theory-skills`; the cache itself is `~/.claude/literature_cache/`). Cache hits at `independently_checked` or higher satisfy `Read In Full` without re-fetching; cache misses require the fresh-read protocol below and a cache write-back to the inbox. If the cache root does not exist, every lookup is a miss: run the fresh-read protocol, skip the write-back, and write `cache absent` in `Read In Full` beside what was read.
 - `Citation Verified` reflects the cache entry's verification state: `yes` requires the cache entry at `source_checked` or higher. With the cache absent, `yes` requires the DBLP/CrossRef check plus the fresh read recorded in `Read In Full`, marked `cache absent`.
 
 The matrix feeds directly into `CLAIM_SUPPORT_MAP.md`, built in `stat-paper-write` Step 2.5 from this matrix and from `TECHNICAL_RISK_REGISTER.md`. Every positioning claim and every technical comparative claim in the drafted paper must trace back through `CLAIM_SUPPORT_MAP.md` to a row of `PRIOR_WORK_MATRIX.md` and through the project's `papers/<project>/cited_results.lock.md` to a cache reference. With the cache absent, the fresh-read evidence in `CLAIM_SUPPORT_MAP.md` supports drafting, and the missing cache reference stays an open item through submission review.
@@ -508,27 +359,29 @@ Also before drafting, create `TECHNICAL_RISK_REGISTER.md` in the project root. T
 
 | Risk ID | Component | Claim at Risk | Failure Mode | Why This Might Fail | Severity | Likelihood | Required Check or Mitigation | Owner | Status |
 |---------|-----------|---------------|--------------|---------------------|----------|------------|------------------------------|-------|--------|
-| TR1 | Theorem 2 lower bound | "The lower bound matches the upper bound" | a distribution of the lower-bound construction violates an assumption of Theorem 1, or the two theorems use different losses | the construction uses errors with heavier tails than (A1) allows | CRITICAL | medium | check every distribution of the construction against (A1)-(A3) and compare the losses, before the abstract calls the rate optimal | author + theory reviewer | OPEN |
-| TR2 | Application finding 2 | "age modifies treatment effect" | observational confounding may explain the pattern | no sensitivity analysis yet; current evidence is associational only | HIGH | high | add sensitivity analysis or weaken claim to association | author + application reviewer | OPEN |
 ```
+
+`Severity` is CRITICAL, HIGH, MEDIUM or LOW; `Status` is OPEN or CLOSED. Filled rows are in `references/matrix-examples.md`.
 
 Rules:
 - Any claim that appears in the abstract, introduction, contribution list, or discussion must have either `Status = CLOSED` or an explicit written downgrade of the claim.
-- `CRITICAL` and `HIGH` rows require human sign-off before the paper proceeds to drafting.
-- The register is updated in `stat-paper-write` after the first full draft and reviewed again in the final Codex pass.
+- `CRITICAL` and `HIGH` rows require human sign-off before the paper proceeds to drafting. Record it in `Status` with its date, "OPEN, accepted by the author 2026-05-04".
+- The register is updated in `stat-paper-write` after the first full draft (Step 5.5) and goes to its last review pass (Step 6).
 
 ### Step 5.7: Initialize the citation lock manifest (required)
 
-Create `papers/<project-name>/cited_results.lock.md`. This is the project's canonical record of which cache entries the project's citations depend on, with the verification level at decision time. It prevents retroactive contamination if the global literature cache is later edited.
+`papers/<project-name>/cited_results.lock.md` is the project's canonical record of which cache entries the project's citations depend on, with the verification level at decision time. It prevents retroactive contamination if the global literature cache is later edited.
 
-The schema and ownership rules live in the shared `../stat-shared-references/cited-results-lock-protocol.md`. For this initialization step in stat-paper-plan, populate one row per `PRIOR_WORK_MATRIX.md` row whose `Read In Full` resolves to a cache entry:
+The file is created once, by the first step that needs a row: Step 3, an earlier proof repair, or this one. If it does not exist, create it with the header and the empty table below. If it exists, read it and keep every row, since an empty table written over it would erase decisions about proofs.
+
+Then append one row per `PRIOR_WORK_MATRIX.md` row whose `Read In Full` resolves to a cache entry, unless a row in force already records the same. The schema and ownership rules live in the shared `../stat-shared-references/cited-results-lock-protocol.md`.
 
 ```markdown
 ---
 artifact: project_citation_lock
 project: <project-name>
 generated: <YYYY-MM-DD>
-generator: stat-paper-plan v1.x.x Step 5.7
+generator: <the skill that creates the file, its version and step, e.g. stat-paper-plan Step 5.7>
 ---
 
 # Citation Lock Manifest
@@ -538,7 +391,9 @@ generator: stat-paper-plan v1.x.x Step 5.7
 | `PRIOR_WORK_MATRIX.md#row-1` | `paper:<bibkey>#<result_id>` | `lineage_positioning` | (from cache `role_in_literature`) | `lineage_predecessor` (typical for prior work matrix) | (from cache) | (from cache) | (from cache `verification_status`) | `primary_line: <line>` | <today> |
 ```
 
-Downstream skills (`stat-paper-write` Step 2.5, `stat-polishing` Step 3 (positioning audit), `proof-repair` Step 4 + 5C, `proof-writer` Cited Results Audit) append rows for new citation sites; they do not edit existing rows. See `cited-results-lock-protocol.md` for the full ownership map and update discipline.
+Downstream skills (`stat-paper-write` Steps 2.5 and 5.5, `stat-polishing` Step 3 (positioning audit), `proof-repair` Steps 4 and 5C) append rows for new citation sites; they do not edit existing rows, except to correct a line that the scripts cannot use (Update Discipline, item 6, in the protocol). `proof-writer` writes none: the skill that calls it does. See `cited-results-lock-protocol.md` for the full ownership map and update discipline.
+
+When no row qualifies, for example because the literature cache is absent, a new file keeps its empty table. The gate of `stat-paper-write` then reports a WARN, which stays an open item, while a missing file stops it. With a proof register, run its check again when this step is done, with `--lock`.
 
 If a `PRIOR_WORK_MATRIX.md` row's `Read In Full` cell does not resolve to a cache entry yet (i.e., the paper has not been read or cached), leave that row out of the lock manifest at initialization. The downstream skill that first uses the citation creates the row when it triggers the literature search and cache write-back.
 
@@ -548,7 +403,7 @@ If a `PRIOR_WORK_MATRIX.md` row's `Read In Full` cell does not resolve to a cach
 ## Citation Plan
 - §1 Intro: [foundational refs] (problem motivation), [prior work refs] (existing rates)
 - §2 Setup: [refs for model class], [refs for assumption conditions]
-- §3 Main Results: [refs for rate comparisons], [refs for proof techniques]
+- §3 Main Results: [refs for the closest prior results], [refs for proof techniques]
 - §5 Simulations: [refs for comparison methods]
 - §6 Real Data: [refs for dataset], [refs for domain context]
 ```
@@ -568,141 +423,25 @@ The plan is reviewed in up to two passes, depending on `REVIEW_MODE`.
 
 Use when `REVIEW_MODE = claude` or `both`. The Claude subagent reviews for structural and content completeness.
 
-For **theory or methodology papers**:
+Use the Pass A prompt for the paper type in `references/review-prompts.md`: one prompt for theory and methodology papers, one for application papers. It scores each part of the plan from 1 to 10, to compare the rounds of one plan, and asks for a verdict and for the minimum fix of each weakness.
 
-```
-Agent(subagent_type="general-purpose"):
-  model: opus
-  prompt: |
-    Review this paper outline for a [VENUE] statistics paper.
-    Paper type: [theory/methodology]
-
-    [full outline including Theorems-Evidence Matrix]
-
-    Score 1-10 on:
-    1. Theorem clarity — are results stated precisely enough to evaluate?
-    2. Assumption reasonableness — are conditions standard or too restrictive?
-    3. Rate optimality — is the rate compared with known optimal rates?
-    4. Proof coverage — can every proof be located from the main text, and does any planned
-       sketch earn its space (a new idea the reader needs)?
-    5. Simulation design — do simulations verify what the theory predicts?
-    6. Positioning — is the contribution clearly distinguished from prior work?
-    7. Page budget feasibility
-    8. For COLT/ALT: does it fit the venue scope?
-
-    For each weakness, suggest the MINIMUM fix.
-```
-
-For **application papers**:
-
-```
-Agent(subagent_type="general-purpose"):
-  model: opus
-  prompt: |
-    Review this paper outline for a [VENUE] application paper.
-    Paper type: application
-    Target venue: [AOAS / JASA ACS / Biostatistics / etc.]
-
-    [full outline including Findings-Evidence Matrix, Data-Challenges Matrix,
-    and section plan]
-
-    Score 1-10 on:
-    1. Scientific question — is it clearly stated and substantive?
-    2. Dataset clarity — is the data described with enough detail to evaluate fit?
-    3. Statistical challenge motivation — do data features genuinely demand new methodology?
-    4. Methodology scope — is the method appropriately scoped (not over-generalized)?
-    5. Theory weight — is theory appropriately light (1-2 theorems main, rest supplement)?
-    6. Simulation design — are DGPs informed by the real data?
-    7. Application section weight — is it planned as the largest section (4-6+ pages)?
-    8. Substantive findings — are specific findings identified in the plan?
-    9. Comparison breadth — are domain-standard methods included for comparison?
-    10. Validation strategy — are holdout/CV/sensitivity analyses planned?
-    11. Reproducibility — are data and code availability addressed?
-    12. Audience balance — does the plan serve both statisticians and domain readers?
-
-    For each weakness, suggest the MINIMUM fix.
-```
-
-Apply feedback before moving to Pass B.
+Apply feedback before moving to Pass B, and record the verdict, the scores, the issues and what was done about each in `PAPER_PLAN_REVIEW.md`. A pass of an earlier session that was not asked for a verdict is listed as `not requested`.
 
 #### Pass B: External senior-statistician dialogue with Codex MCP (GPT-6.3-Astra, medium)
 
 Use when `REVIEW_MODE = codex` or `both`. The external review brings independent judgment from a different model family. This is the recommended final check before drafting begins for serious submissions.
 
+If Codex cannot be reached, write Pass B as `NOT_RUN` with the reason in `PAPER_PLAN_REVIEW.md` and tell the user; the plan stays a DRAFT until it has run or the user drops the pass. A review by another model does not count as this pass ("Reviewer Model Policy" in `../stat-shared-references/stat-codex-dialogue.md`).
+
 **The dialogue principle.** Codex's review is one senior reader's opinion, not a directive. The job of Pass B is to discuss with Codex until both sides converge on what the plan needs, not to apply Codex's feedback wholesale. Read `../stat-shared-references/stat-codex-dialogue.md` before starting. The reference covers when to accept, when to push back with `mcp__codex__codex-reply`, when to log disagreement, common areas where Codex is right or wrong, and the convergence test.
 
-**Step B.1: Initial review call.**
+**Step B.1: Initial review call.** Call `mcp__codex__codex` with the model and effort of the Constants, `sandbox: read-only`, and the Pass B prompt in `references/review-prompts.md`. It asks for a verdict, the most important issues with their minimum fix, the theory, methodology or application questions, the positioning, and the expected voice of the draft.
 
-```
-mcp__codex__codex:
-  model: gpt-6.3-astra
-  sandbox: read-only
-  config: {"model_reasoning_effort": "medium"}
-  prompt: |
-    You are a senior statistician serving as Associate Editor for a top
-    statistics journal: [AoS / JASA / JRSS-B / Biometrika / AOAS / etc.].
-    Paper type: [theory / methodology / application].
-
-    The author has provided a paper plan. Please review it as if it were
-    the introduction-and-outline portion of a submission, focused on
-    whether the work as planned can clear the bar for this venue.
-
-    Plan:
-    [paste full PAPER_PLAN.md including matrices, structure, figures,
-     and citation plan]
-
-    Please provide:
-
-    (1) Top-line verdict: is this plan competitive at [VENUE], borderline,
-        or below bar? Be specific about which dimension is the binding
-        constraint (novelty, depth of theory, application substance,
-        positioning, scope).
-
-    (2) Three to five most important issues, ranked by what would change
-        the editorial decision. For each, name the minimum fix in
-        concrete terms. Avoid generic suggestions like "more experiments";
-        instead specify: which simulation under which DGP, which theorem
-        with which assumption relaxed, which comparison with which
-        existing method on which dataset.
-
-    (3) For theory papers: assess the rate comparison table and whether
-        the proposed assumptions are weaker, stronger, or comparable to
-        the closest prior work. Identify any rate that is suspicious or
-        that should be expected to be tight only up to log factors.
-
-    (4) For methodology papers: assess whether the simulation studies
-        will plausibly support the claims given the planned DGPs, and
-        whether the real-data analysis carries enough weight.
-
-    (5) For application papers: assess whether the scientific question
-        and dataset are substantive enough for [VENUE], whether §2 Data
-        and §6 Application together carry enough weight, and whether
-        comparison with domain-standard methods is adequate.
-
-    (6) Positioning relative to prior work: are there obvious recent
-        papers (within the last 2-3 years) the author may have missed?
-        Cite specifically when you can; if you are uncertain, say so.
-
-    (7) Voice and submission-readiness: from the plan, do you expect
-        the eventual draft to read like a senior statistician wrote it,
-        or like an AI-shaped first draft? Identify any planning signals
-        that point to the second outcome.
-
-    Be direct and specific. Conservative reviewers reject more papers
-    than aggressive ones do; do not soften.
-```
-
-Save the returned `threadId`. The plan author then runs the dialogue per `../stat-shared-references/stat-codex-dialogue.md`. For each issue Codex raises, decide one of three: accept (apply the fix), push back (use `mcp__codex__codex-reply` with the same `threadId` and provide the context Codex lacked), or log disagreement (after a round or two without convergence, record both sides in the review log).
+Save the returned `threadId`. The plan author then runs the dialogue per `../stat-shared-references/stat-codex-dialogue.md`. For each issue Codex raises, decide one of three: accept (apply the fix), push back (use `mcp__codex__codex-reply` with the same `threadId`, provide the context Codex lacked, and decide again on its reply), or log disagreement (after a round or two without convergence, record both sides in the review log).
 
 **Step B.2: Targeted follow-up rounds.**
 
-Use `mcp__codex__codex-reply` to iterate. The dialogue is the value, not the initial review. Useful patterns:
-
-- "If we add [specific simulation], does that close the gap on issue 2?"
-- "On issue 3: I disagree because [specific reason and evidence]. Please reconsider in light of this; if you still think the issue stands, identify what specifically remains wrong."
-- "Please write the rate comparison table you would expect to see in this paper. We'll compare with what we have."
-- "For the application paper, name three domain-standard methods you would expect to see as comparison."
-- "Give me a mock referee report at the level of [JASA / AoS] with: Summary, Strengths, Weaknesses, Recommendation."
+Use `mcp__codex__codex-reply` to iterate. The dialogue is the value, not the initial review. Patterns for these rounds are at the end of `references/review-prompts.md`.
 
 Verify any specific paper, theorem number, or numerical constant Codex cites; LLMs are confident even when wrong on these.
 
@@ -733,6 +472,7 @@ Save to `PAPER_PLAN.md`:
 **Venue**: [target venue]
 **Type**: [theory / methodology / application]
 **Date**: [today]
+**State**: [READY / DRAFT, from "Files, Gates and End States"]
 **Page budget**: [estimated pages main + supplement]
 
 ## Theorems-Evidence Matrix
@@ -769,7 +509,8 @@ Save to `PAPER_PLAN.md`:
 [from Step 7, summarized]
 
 ## Next Steps
-- [ ] /stat-paper-write to draft LaTeX
+- [ ] [DRAFT only, first: each condition that does not hold, what would close it, who has to act]
+- [ ] /stat-paper-write to draft LaTeX, once the state is READY
 - [ ] Figures from the figure plan, EDA figures included for application papers (`../stat-shared-references/stat-figure-design.md`)
 - [ ] Compile the main paper and the supplement, then run the audit of `../stat-shared-references/stat-latex-audit.md`
 ```
@@ -780,7 +521,7 @@ Save to `PAPER_PLAN.md`:
 
 - **Large file handling**: If the Write tool fails due to file size, retry using Bash to write in chunks.
 - **Do NOT generate author information** — leave anonymous or placeholder
-- **Theorems-Evidence Matrix is the backbone** — every theorem must map to verification, every simulation must verify a claim
+- **Theorems-Evidence Matrix is the backbone** — every theorem maps to its proof and to the check the paper relies on, if any; every simulation supports a claim
 - **Assumptions are first-class citizens** — plan them as carefully as the theorems
 - **Simulation DGPs must be specific** — state the model, parameters, and purpose for each
 - **Page budget**: hard where Submission Facts says rule, soft where it says advice.
@@ -789,20 +530,20 @@ Save to `PAPER_PLAN.md`:
 
 ### Theory/methodology paper rules
 
-- **Rate comparison table is mandatory** for theory papers — plan it in §3
-- **Front-load the contribution** — the one-sentence contribution and main rate should be clear by end of Introduction
+- **The comparison with the closest prior result is planned in §3** — in the text or in a table, whichever suits the contribution
+- **Front-load the contribution** — the one-sentence contribution, with the main rate if there is one, is clear by the end of the Introduction
 
 ### Application paper rules
 
 - **Application papers are data-first** — the dataset and scientific question drive the entire paper plan; method serves the application, not vice versa
 - **Findings-Evidence Matrix is mandatory** — every claimed finding must map to specific evidence and validation
 - **Data-Challenges Matrix is mandatory** — every methodological choice must be motivated by a documented data feature
-- **§2 Data and Background must be substantive** — plan 2-4 pages with EDA figures, not a token paragraph
-- **§6 Application must be the largest section** — plan 4-6+ pages with multiple analyses
-- **Theory must be light** — plan 1-2 theorems max in main body; bulk of theory goes to supplement
-- **Simulation DGPs must be informed by the real data** — sample size, distributions, dependence, missingness should mirror what was observed in §2
+- **The data section must be substantive** — plan 2-4 pages with EDA figures, not a token paragraph
+- **The application must be the largest section** — plan 4-6+ pages with multiple analyses
+- **Theory must be light** — plan 1-2 theorems max in main body; a further result goes to the supplement only when the main line uses it or the text announces it
+- **Simulation DGPs must be informed by the real data** — sample size, distributions and dependence mirror what the data section shows; missing values follow the assumed mechanism
 - **Domain-standard methods must be in the comparison** — not just statistical baselines
-- **Validation must be planned upfront** — holdout, cross-validation, sensitivity analyses are not optional
+- **Validation must be planned upfront** — the kind that fits the goal, prediction or inference
 - **Reproducibility must be planned** — data availability, code repository, replication script all need to be addressed in the plan
 - **Both audiences must be served** — the plan should be evaluated for clarity to statisticians AND domain scientists
 - **Lead with findings** — application paper abstracts and introductions must name what was discovered, not just what method was used
@@ -814,6 +555,7 @@ Save to `PAPER_PLAN.md`:
 - For all papers, **read `../stat-shared-references/stat-venue-checklists.md`** before locking the venue
 - For all papers, **read `../stat-shared-references/stat-style-discipline.md`** when planning the contribution bullets, abstract structure, and figure plan
 - For all papers, **read `../stat-shared-references/stat-figure-design.md`** when planning the figures and tables
+- For all papers with a simulation or a data analysis, **read `../stat-shared-references/stat-evidence-checks.md`** in Step 3
 
 ### Planning for Main and Supplement Separation
 
@@ -828,7 +570,7 @@ The rest of this subsection describes the more demanding `separate_self_containe
 - Decide what goes in the main body and what goes in the supplement during planning, not during writing.
 - The supplement compiles alone but assumes the reader has read the main paper: plan no notation section and no restated theorems unless the venue requires them. Plan few formal results, with the main proofs first and the auxiliary arguments after them (`stat-theory-writing.md`, "Fewer formal results", "Supplement layout", "The supplement assumes the main text").
 - Cross-references between main and supplement are fragile. Plan for textual references ("Section S.2 of the Supplement") rather than `\ref` cross-file links.
-- For application papers, the supplement is often substantial (20-40 pages). Plan its order by `stat-theory-writing.md` ("Supplement layout"): proofs first, then additional simulations, additional analyses and reproducibility. Data and preprocessing details go before the proofs only when the proofs use them.
+- For application papers, plan only what the main text points to, in the order of `stat-theory-writing.md` ("Supplement layout"): proofs first, then data and preprocessing details, additional simulations, additional analyses and reproducibility. Data details that the proofs use come before the proofs.
 - For theory papers, plan the main line: every supplement unit is used by a main-result proof, or is an analysis or extension the main text announces, and every supplement section is pointed to from the main text (`stat-theory-writing.md`, "One main line"). Plan a main-text sketch only for a theorem whose key idea is new and that the reader needs to trust or use the result.
 - For methodology papers, plan which theoretical properties go to the supplement (often full proofs and extensions) and which stay in the main body (typically consistency and asymptotic distribution statements, with a pointer to the proofs).
 

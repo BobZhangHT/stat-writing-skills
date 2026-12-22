@@ -1195,8 +1195,13 @@ RUN_IN = 7
 _SECTION_RE = re.compile(r"\\(" + "|".join(LEVELS) + r")\*?(?![A-Za-z@])")
 _END_RE = re.compile(r"\\appendix(?![A-Za-z@])|\\end\s*\{document\}|\\bibliography\s*\{|\\printbibliography|"
                      r"\\begin\s*\{thebibliography\}")
+# The length after \vskip or \hskip: "3pt plus 1fil", "-.5\baselineskip", "\bigskipamount". What follows it is text.
+_NUM = r"(?:\d+(?:[.,]\d*)?|[.,]\d+)"
+_DIMEN = r"[-+]?\s*(?i:" + _NUM + r"\s*(?:(?:true\s*)?(?:pt|pc|in|bp|cm|mm|dd|cc|sp|em|ex|mu)|fil{1,3})|(?:" + _NUM + \
+         r"\s*)?\\[a-z@]*(?:skip|amount|sep|indent|height|width|depth)(?![a-z@]))"
+GLUE = r"\s*" + _DIMEN + r"(?:\s*(?i:plus|minus)\s*" + _DIMEN + r"){0,2}"
 _LINE_LEAD = r"(?m)^[ \t]*(?:(?:\\(?:noindent|par|smallskip|medskip|bigskip|indent|qquad|quad)(?![A-Za-z@])|" \
-             r"\\vspace\*?\s*\{[^{}]*\}|\\vskip[^\\\n{]*?(?=[\\{]))[ \t]*)*"
+             r"\\vspace\*?\s*\{[^{}]*\}|\\vskip" + GLUE + r")[ \t]*)*"
 _FONT_GROUP_RE = re.compile(
     _LINE_LEAD + r"(?P<open>\\(?:textbf|textit|textsl|textsc|emph|underline|uline)\s*(?=\{)|(?=\{\s*\\(?:bf|bfseries|it|"
                  r"itshape|sl|slshape|sc|scshape|em|boldmath|sffamily)(?![A-Za-z@]))|\\item\s*(?=\[))")
@@ -1254,9 +1259,11 @@ class Region(NamedTuple):
     end: int
 
 
-# A heading of the same level that continues the proof: "Case 1", "Step 2: tightness", "(ii)", "Part (b)".
-_CONTINUES_RE = re.compile(r"\W*(?:(?:sub)?(?:cases?|steps?|parts?|stages?|phases?)\b|\(?(?:[ivx]+|[a-z]|\d+)\)|"
+# A heading of the same level that continues the proof: "Case 1", "Step 2: tightness", "(ii)", "Part (b)", "The converse".
+CONTINUES_RE = re.compile(r"\W*(?:(?:sub)?(?:cases?|steps?|parts?|stages?|phases?)\b|\(?(?:[ivx]+|[a-z]|\d+)\)|"
                            r"(?:upper|lower)\s+bound\b|necessity\b|sufficiency\b|existence\b|uniqueness\b|"
+                           r"(?:the\s+)?(?:converse\b|(?:(?:first|second|third|last|other|remaining|reverse|opposite|complementary)\s+)+"
+                           r"(?:cases?|parts?|claims?|directions?|inequalit(?:y|ies)|inclusions?|bounds?|statements?|assertions?)\b)|"
                            r"conclusion\b)", re.I)
 
 
@@ -1272,7 +1279,7 @@ def proof_regions(text: str, heads: Optional[list] = None) -> list:
         if p is None or not (p.labels or p.printed):
             continue
         end = next((g.start for g in heads[k + 1:] if g.level < h.level or g.level == h.level and not (
-            h.level < RUN_IN and _CONTINUES_RE.match(plain_title(g.title)[0]))), len(text))
+            h.level < RUN_IN and CONTINUES_RE.match(plain_title(g.title)[0]))), len(text))
         end = min([end] + [s for s in stops if s >= h.end])
         out.append(Region(h, p, end))
     return out

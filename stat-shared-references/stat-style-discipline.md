@@ -634,7 +634,7 @@ The reader can find the secondary references through Talagrand's paper.
 
 Senior statisticians' abstracts:
 - Make a specific claim in the first sentence
-- Include one quantitative result
+- State the most important conclusion and its condition; a number is optional
 - Avoid the words "novel," "groundbreaking," "comprehensive"
 - Are short: recent Big Four abstracts run about 140 to 210 words (median 176), Biometrika about 110 to 140
 - End with the boundary or implication, not a generic platitude
@@ -694,7 +694,7 @@ Run this checklist on any section:
 - [ ] Look for in-text `w.r.t.`, `s.t.`, `i.f.f.`. Spell out in body prose.
 - [ ] Look for `-based`, `-driven`, `-type`, `-induced`, `-dependent`, `-wise` premodifiers and stacked noun-adjectives. Unpack to a preposition or verb unless the term is standard. Unpack on sight when two or more stack before one noun.
 - [ ] Read every sentence that negates, concedes or limits against "Defensive Prose". Keep the substantive ones. Delete or restate the rest.
-- [ ] Check that every paragraph develops one idea.
+- [ ] Check that every paragraph develops one idea, and that no paragraph is a single sentence unless it leads into a display, a result, an algorithm or a list.
 - [ ] Check that bullets only appear in contribution lists, assumption lists, algorithm descriptions, and other places where bullets are genuinely appropriate.
 - [ ] Check that each sentence either states a fact, makes an argument, or transitions. Cut sentences that do none of these.
 

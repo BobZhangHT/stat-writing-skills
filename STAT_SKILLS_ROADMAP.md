@@ -825,6 +825,69 @@ wording to be removed, and the paper skills had no rule for it (only hedge stack
 - `latex_audit.py` 1.5.0 (rules 1.3.0) lists fixed wordings as `defensive_*` CANDIDATE cues.
   Plain "not", "only" and "may" are deliberately not matched.
 
+## 2026-12-22: rules that fit accepted papers, evidence checks, shorter skills
+
+Batches five and six of the review of both repositories against 29 papers accepted in 2026 (25 journal papers, 4 from
+ICML and NeurIPS). Batches one to four are in the CHANGELOG of stat-theory-skills, v1.20.0; this round is v1.21.0
+there.
+
+- **Four requirements were loosened**, because few of the 25 journal papers meet them. A number in the abstract is
+  optional. Monte Carlo uncertainty is still needed to judge the main results, but may stand in the table, the figure
+  or the supplement. A plot of the error against its rate and a table that compares prior results are conditional: each
+  names the case in which it is needed. The counts are in `stat-exemplar-calibration.md`, "Papers accepted in 2026",
+  which has a row only for a practice that was counted.
+- **Best values are no longer set in bold** in tables; one of the 25 papers does it, and the house rule on manual bold
+  forbids it.
+- **Captions** are short: content, panels, units, uncertainty. They no longer carry the conclusion, which stands in the
+  text.
+- **The estimate of 20 to 40 pages for a supplement is retired** from `stat-paper-plan` and `stat-paper-write`. The
+  length of a supplement follows from the main line ("One main line" in `stat-theory-writing.md`).
+- **`stat-evidence-checks.md`** is new and owns six questions for every simulation and data section: multiple testing,
+  data overlap, missing data, failed runs, type of band, choice of setting. It also holds the rules on Monte Carlo
+  error, evidence for a rate and validation by goal, and the block that the review prompts paste.
+- **Application papers**: exploration and confirmation use different data or a correction; missing data start from the
+  target parameter and the mechanism; the kind of validation follows the goal; synthetic data show the workflow, not
+  the reported numbers.
+- **`prose_metrics.py` 1.7.0** compares with two groups, the sixteen exemplars and the 25 papers of 2026, and flags a
+  value only above both or below both; habits such as hedges only above. With `--venue`, six measures of length and
+  structure use the ranges of that venue, and the pooled band never takes the place of a missing one. A group has at
+  least ten papers. Of a bands file each measure is checked by itself: so many papers must be able to have its three
+  quantiles, and no more papers of the venues may lie beyond one of them than the group has there. Whether the measures
+  fit together is not checked. Of a profile only the values that the bands use are checked. A file that fails ends the
+  run with exit 2, and an existing output stays as it was, since the new one takes its place only after the report is
+  out. Of the text before the first section, the paragraphs after the abstract count, except short notes such as
+  keywords, addresses and data availability, each of which the report names. `\\[2pt]` no longer counts as a display.
+  The bands of the 2026 papers are measured so.
+- **One reader for the citation lock**: `citation_lock.py`, the same file in both repositories, says which rows are
+  in force. `cache_queue_lint.py` 1.4.0 and the checks of proof decisions in `stat-theory-skills` read the lock
+  through it, so a retired row no longer supports a proof. A line that cannot be used fails all of them and is
+  corrected in place, also one whose reference has a blank or a "TBD" in the key or in the result (`smith<year>`,
+  `thm_TBD`). A row that stands in for a proof needs the source that the register names under `Reference`, the level
+  of its purpose, and in its bridge column the form of the tool, written out and not as the name of a file, or the
+  relation and the obligation of a credit, written with its path as under `Sources`. What is still open there is
+  marked `TBD`, and no proof can rest on the row while the mark stands; blanks and the usual reminders ("check the
+  source") are found too, but not all of them.
+- **`bound_terms_check.py` 2.2.0** takes the mean ratio of an attained term over all cells with equal weights. Where
+  the stated value is simulated too, the bias of a ratio of two estimates is taken off first. A Monte Carlo error of 0
+  has to be declared as exact (`true_zeros`), and such a value then takes part in the fits; replicates that only
+  happen to agree do not count as exact. A cell measured as 0 in a joint simulation is compared as a difference, for
+  which the error of the stated value is needed. A path variable that can be 0 or negative is declared in `signed`. A
+  `FAIL` that rests on estimated errors lists all cells to run once more (`run_again`).
+- **What is reported is the final version.** `stat-polishing` ends by repeating the checks that a later edit touched.
+  In `stat-paper-writing` every reviewer answers the same questions, the last one in every mode also reads the claim map
+  and the risk register. After a round the reopened checks are closed first, and then `main.pdf` is built from the text
+  that passed. The report gives the reviewers' verdicts in place of scores, says what each reviewer was given, the text
+  or the PDF, and names the last revision that a reviewer from another model family has read.
+- **Requirements follow the role of a section.** The rules for application papers no longer hang on the numbers of the
+  seven-section layout, so the nine-section layout with its own validation section passes them.
+- **Length**: every `SKILL.md` is inside the total budget. Long templates, filled examples and review prompts are in
+  the `references/` folder of `stat-paper-plan`, `stat-paper-write` and `stat-polishing`; the first two begin with a
+  table of their files, gates and end states, so a plan or a draft that misses a gate is reported as a draft and not
+  as finished. The files decide, not a recorded state: an existing plan passes the same gate, and a revision reopens
+  the checks of the claims, citations and risks it touches. This does part of item 5, "Prompt de-duplication": the
+  evidence questions live in `stat-evidence-checks.md`, and `stat-codex-dialogue.md` says how to read a score, which the
+  skills only summarize.
+
 ## Versioning
 
 When applying items from this roadmap, mark them as moved from `Roadmap for next iteration` to `Applied in this iteration`, and rebuild the open-items list for the iteration after.

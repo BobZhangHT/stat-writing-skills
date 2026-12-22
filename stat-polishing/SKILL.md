@@ -47,15 +47,16 @@ These files are reference support. Open them after the section's rhetorical job 
 |---|---|
 | `../stat-shared-references/stat-positioning-and-claims.md` | **Read first on every polishing pass that touches the abstract, introduction, contribution list, theorem statements, related work, or discussion.** Covers the positioning audit, the technical claim strength audit, the `CLAIM_SUPPORT_MAP.md` artifact, and literature search protocol. This is the primary defense against the two most common Big Four rejection drivers: weak positioning and overclaim. Polishing prose without running this audit produces polished overclaim. |
 | `../stat-shared-references/stat-style-discipline.md` | Sentence-level polishing, AI-template removal, COPSS-style scholar voice, punctuation discipline. Read after the positioning and claim audit. |
-| `../stat-shared-references/stat-exemplar-calibration.md` | Journal-style match: measured profile of 16 recent Big Four papers, logic of each part, standard vocabulary. Pair with `scripts/prose_metrics.py --bands`. |
+| `../stat-shared-references/stat-exemplar-calibration.md` | Step 2 of a pass over a section or a paper, and Step 16. Journal-style match: measured profile of 16 recent Big Four papers and of 25 papers accepted in 2026, logic of each part, standard vocabulary. Pair with `scripts/prose_metrics.py --bands`. |
 | `../stat-shared-references/stat-writing-principles.md` | Paper-level framing, paper type identification, narrative arc, abstract structure |
-| `../stat-shared-references/stat-theory-writing.md` | Rate comparison tables and theorem-adjacent prose; theorem statements, assumption blocks and proofs themselves go to `/stat-theory-polish` |
+| `../stat-shared-references/stat-evidence-checks.md` | Polishing or auditing a section that reports a simulation or a data analysis: the six checks, Monte Carlo error, evidence for a rate, validation by goal |
+| `../stat-shared-references/stat-theory-writing.md` | Comparison tables and theorem-adjacent prose; theorem statements, assumption blocks and proofs themselves go to `/stat-theory-polish` |
 | `../stat-shared-references/stat-application-writing.md` | Polishing application papers, especially Data and Background section, EDA, application section |
 | `../stat-shared-references/stat-figure-design.md` | Auditing figures and tables, caption discipline, legend placement |
 | `../stat-shared-references/stat-venue-checklists.md` | Final-pass venue conformance check |
 | `../stat-shared-references/stat-codex-dialogue.md` | **Read before any Codex MCP call.** Dialogue discipline: when to accept, when to push back via `mcp__codex__codex-reply`, when to log disagreement, common areas where Codex is right or wrong, convergence test, documentation expectations. |
 | `../stat-shared-references/stat-latex-audit.md` | **Read before the mechanical audit pass.** What the script checks (references, citations, inputs, figures, cross-file references and logs of every paper; class, packages, type size, line spacing, paper, margins and page count for JASA), what it leaves to you, and how to read its report. |
-| `../stat-shared-references/stat-reproducibility-audit.md` | Read before final submission. Big Four expectations on data and code availability, reproducible simulations, venue-specific reproducibility artifacts (JASA ACC, Biostatistics D/C/R, AOAS replication code, Biometrika supplementary code). Includes the three submission statements (data availability, code availability, reproducibility). |
+| `../stat-shared-references/stat-reproducibility-audit.md` | Read when this pass is the last one before submission; an earlier pass checks only that the statements exist (Step 17). Big Four expectations on data and code availability, reproducible simulations, venue-specific reproducibility artifacts (JASA ACC, Biostatistics D/C/R, AOAS replication code, Biometrika supplementary code). Includes the three submission statements (data availability, code availability, reproducibility). |
 | `../stat-shared-references/stat-notation-audit.md` | Run Layer 3 (terminology) before Step 7 and Layers 1 and 2 (symbols and acronyms) before final compile. Also the cross-reference drift audit for the formal-statement pass. |
 | `../stat-shared-references/equivalence-ledger-protocol.md` | **Read before any edit to a theorem statement** (the formal-statement pass itself now runs in `/stat-theory-polish`). Governs equivalence-preserving formalization of assumptions, definitions, theorem/lemma statements: the standing refusal condition (never formalize to look deeper), the precision-vs-decoration discriminator, the use-test, venue-register calibration, the two-tier gate (cosmetic cluster vs semantic per-atomic-claim), the equivalence ledger schema, and the proofcheck depth split. Shipped by the `stat-theory-skills` repo (it shares the silent-semantic-change ontology) and installed with these references in `~/.claude/skills/stat-shared-references/`. |
 
@@ -79,7 +80,7 @@ When polishing, evaluate the prose against these standards. Polishing is not jus
 
 Before editing, determine what kind of paper or section this is.
 
-- `Theory paper`: primary contribution is a new theoretical result (rate, bound, characterization). Polishing emphasizes precision of theorem statements, assumption discussion, proof sketch quality, rate comparison tables.
+- `Theory paper`: primary contribution is a new theoretical result (rate, bound, characterization). Polishing emphasizes precision of theorem statements, assumption discussion, proof sketch quality, comparison with prior results.
 - `Methodology paper`: primary contribution is a new method with theoretical backing. Polishing balances method description, theoretical properties, simulation rigor, real data analysis.
 - `Application paper`: primary contribution is solving a real scientific problem. Polishing emphasizes data description, EDA, statistical challenge motivation, application section depth, substantive findings, validation, practical recommendations.
 
@@ -117,7 +118,7 @@ The paper's core argument includes:
 - the evidence: theorems, simulations, real data
 - the boundary: conditions under which the result holds and where it does not
 
-The polisher may improve wording, structure, transitions, and clarity. The polisher must not invent results, fabricate citations, alter the meaning of theorems, or change the boundary of claims.
+The polisher may improve wording, structure, transitions, and clarity. The polisher must not invent results, fabricate citations, or alter the meaning of theorems, and changes the boundary of a claim only with the author's approval (Step 7).
 
 ### 5. Diagnose failure modes before editing
 
@@ -142,7 +143,7 @@ The earlier in this list a problem appears, the more important it is to fix firs
 A polished statistics abstract:
 
 - States the specific problem in the first sentence
-- States the contribution in plain language with at least one quantitative result
+- States the most important conclusion in plain language, with its condition; a number is optional
 - Is self-contained (no undefined notation, no citations, no acronyms that are not standard)
 - Ends with the boundary or implication, not a generic platitude
 - For theory papers: 5 to 6 sentences (problem, gap, main result, approach, verification, implication)
@@ -194,8 +195,8 @@ A polished setup avoids:
 A polished main results section:
 
 - States each theorem cleanly with `\begin{theorem}` and proper assumptions in the preamble
-- Follows a theorem with one to three sentences only when they say what the statement cannot: what drives the rate, how it compares
-- Includes a rate comparison table when the contribution is a rate (theory papers)
+- Gives each main result a short reading of one to three sentences that say what the statement cannot: what drives the rate, how it compares, which setting it tells the user to choose. Another result gets one only when the reader needs it
+- Compares each main result with the closest prior one, in the text, or in a table when the contribution is easier to see beside several prior results
 - Points to each proof; sketches only a new idea the reader needs, in one prose paragraph
 - Keeps a corollary or remark only when the main line uses it; an extension is one Discussion sentence unless the author wants it developed as an announced supplement section (`stat-theory-writing.md`, "Remark Patterns")
 
@@ -203,7 +204,7 @@ A polished results section avoids:
 - Theorems stated without preamble assumptions
 - "By standard arguments" hiding non-standard steps
 - A sketch after every theorem, or a supplement item the main line never uses
-- Tables comparing rates without explaining what differs
+- A comparison table that does not explain what differs, or one that a sentence could replace
 
 ### Simulation Studies
 
@@ -211,7 +212,7 @@ A polished simulation section:
 
 - States the design first: DGPs, sample sizes, replications, metrics, comparison methods
 - Reports results as observations, then interprets
-- Includes standard errors with every metric
+- Lets the reader judge the Monte Carlo error of the main comparisons and says what happened to failed runs (`../stat-shared-references/stat-evidence-checks.md`)
 - Calls a rate supported only where the error was compared with the rate itself, not with $n$ alone (`../stat-shared-references/rate-verification-designs.md`)
 - Honest when the proposed method does not dominate
 
@@ -224,9 +225,9 @@ A polished application section:
 - Restates the scientific question at the start
 - Describes the analytic pipeline
 - Reports estimates with uncertainty
-- Includes 3 to 6 high-quality figures with self-contained captions
+- Includes 3 to 6 high-quality figures with short captions, and says in the text what each one shows
 - Compares with methods used by domain practitioners
-- Includes validation: holdout, cross-validation, sensitivity
+- Includes the validation that fits the goal, prediction or inference, and says how many tests stand behind a finding
 - Provides substantive interpretation that connects to the domain literature
 - Is the longest section in the paper for application papers (4 to 6 pages typically)
 
@@ -299,7 +300,7 @@ For most statistics journals (JASA, AoS, JRSS-B, Biometrika, AOAS), main and sup
 
 - The supplement does not depend on `\ref` to labels in the main paper
 - Each main proof is titled with its result's type and compiled number ("Proof of Theorem 1 of the main paper" in a separate supplement); a theorem is restated only when the venue requires it (`../stat-shared-references/stat-theory-writing.md`, "The supplement assumes the main text")
-- TeX macros are imported via `math_commands.tex`; the mathematical notation of the main paper is used without explaining it again, and a new object is defined where it is first needed
+- Both files import the same macro file (`math_commands.tex`, or the name the project uses); the mathematical notation of the main paper is used without explaining it again, and a new object is defined where it is first needed
 - Cross-references between files are textual ("Section S.2 of the Supplement", "Theorem 1 of the main paper") not LaTeX cross-refs
 
 If the polisher finds broken cross-file references, flag them as CRITICAL issues.
@@ -352,7 +353,7 @@ The polisher should ensure that:
 - Reorganize paragraphs and sentences
 - Suggest alternative phrasings
 - Audit punctuation, watchwords, AI templates
-- Audit figure captions for self-containment
+- Audit figure captions: short, with content, panels, units and uncertainty, and no conclusion
 - Audit theorem statements for precision
 - Translate from Chinese with terminology checks
 
@@ -366,14 +367,14 @@ The polisher should ensure that:
 - Invent results, theorems, lemmas
 - Fabricate citations
 - Alter the meaning of theorems
-- Change the boundary of claims
+- Change the boundary of a claim without the author's approval (Step 7)
 - Insert claims the author did not make
 
 ## Output format
 
 Default output:
 
-1. The polished text as plain prose, not in a code block.
+1. The polished text as plain prose, not in a code block. When the request is to edit files, the text goes into the files instead: first keep a copy of each file beside it, unless its text as it stands is committed to version control (an untracked file and an uncommitted change are not), and list the files changed.
 2. `Revision notes:` with 3 to 6 short bullets on the major structural and stylistic changes.
 3. If the rewrite changed section logic, say so explicitly.
 4. If issues require author attention (Yellow items), list them under `Author check needed:`.
@@ -462,9 +463,11 @@ The order matters. Polishing prose on top of an overclaim makes the overclaim mo
     python3 "$HOME/.claude/skills/stat-shared-references/scripts/latex_audit.py" --main main.tex --supplement supplement/supplement_main.tex --supplement-mode separate-self-contained --venue jasa --md-out audit/LATEX_AUDIT_REPORT.md
     ```
 
-    The script is authoritative for mechanical checks (`PASS` / `FAIL` / `WARN` / `INFO`). Every `FAIL` is a hard gate: polishing is not complete until they are zero and what the report lists under "Not checked" has been checked by hand. `WARN` findings should be cleared unless the venue's live IFA page has an explicit waiver. `CANDIDATE` findings (heuristic) are review prompts, never verdicts; they never affect the exit code.
+    The script is authoritative for mechanical checks (`PASS` / `FAIL` / `WARN` / `INFO`). Every `FAIL` is a hard gate: polishing is not complete until they are zero and what the report lists under "Not checked" has been checked by hand. A `FAIL` that this pass cannot repair, such as a figure file that was not supplied, stays open: name it in the output with who has to act, and report the pass as not complete. The same holds where TeX is missing or the paper does not compile: run the script all the same, and name the checks of the PDF and the log as open. `WARN` findings should be cleared unless the venue's live IFA page has an explicit waiver. `CANDIDATE` findings (heuristic) are review prompts, never verdicts; they never affect the exit code.
 
     Read `../stat-shared-references/stat-latex-audit.md` for interpretation, severity semantics, the cross-file ref bug worked example, and venue-profile maintenance guidance. Do not duplicate the script's check list in prose; if a finding is unclear, consult the file.
+
+    The result that counts is that of the final files: an edit made after this step reopens it (Step 19).
 
     Exit code `0` = no mechanical FAIL among what was checked. Exit code `1` = at least one mechanical FAIL. Exit code `2` = invocation error. The audit's report file `audit/LATEX_AUDIT_REPORT.md` includes provenance (`script_version`, `rules_version`, `rules_digest`) for traceability.
 15. **Citation identity and bibliography hygiene audit.** This is the polishing-time citation audit; the checks below are self-contained. It does **not** replace the literature-relative novelty and comparative-claim audit in `../stat-shared-references/stat-positioning-and-claims.md`, the theorem-import checks in `proof-writer`'s `## Cited Results Audit`, or the undefined-citation and template checks in the script run in Step 14.
@@ -478,7 +481,7 @@ The order matters. Polishing prose on top of an overclaim makes the overclaim mo
 
     **Not in scope**: this step does not decide novelty, adjudicate whether a comparative claim is true in the literature, verify that an imported theorem justifies a proof step, or repair compile-level citation failures.
 
-16. **Journal-style match check.** On a whole manuscript, run `python3 "$HOME/.claude/skills/stat-shared-references/scripts/prose_metrics.py" --main main.tex --bands "$HOME/.claude/skills/stat-shared-references/exemplar_prose_bands.json" --venue JASA` before and after the pass, with the paper's own root file and `--venue` AoS, JRSS-B, JASA or Biometrika. Review each CANDIDATE against `stat-exemplar-calibration.md`: fix it, or keep it when the paper type or venue justifies it (e.g., "this introduction is outside the Biometrika range; compress it"). Never edit only to move a number: a low `connective_share_inner` calls for reading the passage for missing links, not for adding connectives. For a pasted excerpt, whole-paper metrics are unavailable; use the qualitative patterns only. For another venue omit `--venue`; the comparison is then pooled over the four journals. If the Step 18 second pass runs, pass the script output and the path of the calibration reference to Codex in prompt (C) of Step 18.1.
+16. **Journal-style match check.** On a whole manuscript, run `python3 "$HOME/.claude/skills/stat-shared-references/scripts/prose_metrics.py" --main main.tex --bands "$HOME/.claude/skills/stat-shared-references/exemplar_prose_bands.json" --venue JASA` before and after the pass, with the paper's own root file and `--venue` AoS, JRSS-B, JASA or Biometrika. Review each CANDIDATE against `stat-exemplar-calibration.md`: fix it, or keep it when the paper type or venue justifies it (e.g., "this introduction is outside the Biometrika range; compress it"). Never edit only to move a number: a low `connective_share_inner` calls for reading the passage for missing links, not for adding connectives. For a pasted excerpt, whole-paper metrics are unavailable; use the qualitative patterns only. For another venue omit `--venue`; the comparison is then pooled. A value is a CANDIDATE only when it is outside both groups, the 16 exemplars and the papers accepted in 2026. If the Step 18 second pass runs, pass the script output and the path of the calibration reference to Codex in part (C) of its prompt.
 17. **Final venue check.** Read `stat-venue-checklists.md` for the target venue and confirm every venue-specific requirement Step 14 cannot mechanically verify:
     - **Cover letter** is ready (separate file or portal text box per the venue)
     - **Statement on AI use** as Submission Facts asks; some venues want one even when no AI was used
@@ -490,7 +493,9 @@ The order matters. Polishing prose on top of an overclaim makes the overclaim mo
 
     Step 14's audit covers the citation, reference, label and figure cross-checks, and for JASA the page format and the length of the abstract. Such an item has passed when the audit checked it and raised nothing. Confirm by hand what its report lists under "Not checked", and at any other venue the length, the page format and the abstract, against Submission Facts.
 
-18. **Codex second-pass, as `CODEX_PASS` sets.** Invoke external senior-statistician review via Codex MCP (see next section). Its prompt (Step 18.1) has six parts: positioning and claim strength (A), Big Four standards, voice and story spine (B), journal-style match (C), template conformance (D), LaTeX integrity (E), and the line-level AI-tell audit (F). Disagreements between the two audits signal genuine ambiguity worth surfacing to the author.
+18. **Codex second-pass, as `CODEX_PASS` sets.** Invoke external senior-statistician review via Codex MCP (see next section). Its prompt has seven parts: positioning and claim strength (A), Big Four standards, voice and story spine (B), journal-style match (C), template conformance (D), LaTeX integrity (E), the line-level AI-tell audit (F), and the evidence checks when the text reports a simulation or a data analysis (G). Disagreements between the two audits signal genuine ambiguity worth surfacing to the author.
+
+19. **Close on the final files.** An edit can undo a check that has passed: a citation key renamed in Step 15, a sentence changed in the Codex dialogue. After the last edit of the pass, compile again and run Step 14 again. Repeat every earlier check that a later edit touched: claims (Steps 3 and 4), statements, symbols and terms (Step 6), figures (Step 13), citations (Step 15), the profile (Step 16) and the venue (Step 17). The output reports what the final files give. While one of these checks is open, the pass is reported as not complete.
 
 ## Optional Codex MCP second-pass dialogue
 
@@ -502,156 +507,7 @@ This second-pass is independent of Claude. It frequently catches AI-shaped patte
 
 ### Step 18.1: Send polished text to Codex
 
-```yaml
-mcp__codex__codex:
-  model: gpt-6.3-astra
-  sandbox: read-only
-  config: {"model_reasoning_effort": "medium"}
-  prompt: |
-    You are a senior statistician serving as Associate Editor for
-    [JASA / AoS / JRSS-B / Biometrika / AOAS / etc.].
-
-    Below is a polished section/manuscript draft. Audit it in six parts,
-    in order: (A) positioning and technical claim strength, (B) Big Four
-    standards and voice, (C) journal-style match, (D) template
-    conformance, (E) LaTeX integrity (summary), (F) line-level AI-tell audit.
-
-    Paper type: [theory / methodology / application]
-    Target venue: [VENUE]
-    Section(s): [abstract / intro / setup / results / method / sims /
-                 application / discussion / full draft]
-
-    Polished text:
-    [paste polished text]
-
-    Supporting artifacts (paste if available):
-    - PRIOR_WORK_MATRIX.md
-    - TECHNICAL_RISK_REGISTER.md
-    - CLAIM_SUPPORT_MAP.md
-
-    (A) Positioning and technical claim strength audit.
-
-    For each positioning claim in the prose (sentences placing the
-    paper relative to literature):
-    - Is the closest existing work cited?
-    - Is the delta stated correctly?
-    - Are there obvious recent papers (last 2-3 years) that may be
-      missing?
-    - For any "first to" or "only" claim, is it plausibly true given
-      the literature you know?
-    Flag specific quoted sentences as SUPPORTED, OVERCLAIMED,
-    UNVERIFIED, or MISSING REFERENCE FRAME.
-
-    For each technical claim (rates, bounds, comparative assumptions,
-    efficiency, complexity, "minimax optimal", "tight", "robust",
-    "adaptive"):
-    - Is the claim consistent with the theorem the paper proves?
-    - For comparative claims, is the comparison correct against the
-      named prior work?
-    - Is the technical notion specified and applied correctly?
-    Flag specific quoted sentences.
-
-    For each OVERCLAIMED or UNVERIFIED claim, write a concrete
-    proposed replacement sentence that the author can paste in. The
-    replacement must keep the contribution visible while bringing it
-    within what the evidence and the literature support.
-
-    Suggest specific papers (with full citations and your confidence
-    level) that the author may have missed. Distinguish "definitely
-    should be cited" from "worth checking".
-
-    Score: positioning strength (1-10), claim strength (1-10), and
-    name the binding constraint.
-
-    (B) Big Four standards and voice.
-
-    - Precision before elegance
-    - Mathematical rigor (assumptions before theorems, proofs
-      pointed to, no side branches in the supplement)
-    - Honest scope (boundary stated)
-    - Substantive contribution
-    - Measured voice
-    - Reproducibility addressed
-    - Main-supplement independence respected (per the venue's
-      SUPPLEMENT_MODE)
-    - Story spine: abstract, contribution paragraph, first reading of
-      the main result and discussion state one contribution and boundary
-
-    For each of the top three remaining issues here, write a concrete
-    revision.
-
-    (C) Journal-style match.
-
-    The target is [VENUE]. Below is the measured profile of the
-    polished draft against 16 recent Big Four papers
-    (prose_metrics.py --bands exemplar_prose_bands.json):
-    [PASTE THE SCRIPT OUTPUT, OR "excerpt only: no metrics"]
-    For each CANDIDATE, say whether the paper type or venue justifies
-    it (a theory paper has more displays; Biometrika is shorter) or
-    whether it should be fixed, and how. Then check the draft against
-    the patterns in [ABSOLUTE PATH TO stat-exemplar-calibration.md]
-    (read it): introduction moves,
-    section openers, commentary after results, numerical-section
-    narration, discussion, and terminology. Name each departure and
-    the pattern it departs from. Do not cite or imitate a specific
-    paper from memory. Independently check for needless
-    names, invented codes and misleading technical usage. Support
-    field-usage claims with an inspected source and locator, or say
-    "usage not confirmed".
-
-    (D) Template conformance.
-
-    From the LaTeX preamble and front matter included below, identify
-    any obvious deviation from the venue's required template:
-    - `\documentclass` and class options
-    - Required packages (line spacing, geometry, font)
-    - Bibliography style file
-    - Venue-required blocks (keywords, AMS classification, alt text,
-      AI disclosure)
-    - Author / anonymization block
-
-    [paste preamble + first 50 lines]
-
-    (E) LaTeX integrity (summary).
-
-    From the manuscript and the compile log excerpt below, identify
-    undefined references, undefined citations, missing image files,
-    and broken cross-file references. List with file:line and the fix.
-
-    [paste compile log warnings or note that no log was provided]
-
-    (F) Line-level AI-tell audit.
-
-    Count and quote (with line numbers when available):
-    - em-dashes used to connect clauses
-    - reveal colons and second colons in a sentence; prose colons (followed by words, not a display or list) above about 2.1 per 1000 words
-    - chained semicolons and `; moreover,`-type joins; semicolons above about 4.3 per 1000 words
-    - body-prose parentheticals outside the whitelist in stat-style-discipline.md (citations, equation numbers, cross-references, labels, acronym first use, units, short technical qualifiers, short math annotations)
-    - manual bold or italic outside first-defined technical term and venue-mandated math bold
-    - formulaic openings that announce without content ("In this section, we present ...", "Here, we ...")
-    - empty connectives ("It is worth noting that", "Importantly,",
-      "Notably,", "Crucially,", "Interestingly,")
-    - connectives whose relation does not hold, runs of additive
-      connectives (Moreover, Furthermore, In addition), paragraph openings
-      on However, Thus or Moreover that belong inside the paragraph, and
-      adjacent sentences with no link at all
-    - watchwords (delve, pivotal, landscape, underscore, noteworthy,
-      leveraging, holistic, robust as decoration, novel as
-      decoration, comprehensive as decoration)
-    - hedge-stacking ("may potentially", "could possibly") and defensive sentences (disclaimers of claims nobody made, repeated warnings, excuses, draft history; hypotheses, scope, negative results and unfavorable evidence are not defensive)
-    - rule-of-three tics
-    - one-sentence paragraphs that are not lead-ins to a display, result or list
-    - bullets outside contribution lists, assumption lists,
-      algorithm pseudocode, simulation setups
-    - generic closing platitudes
-
-    COPSS-style scholar voice score: 1 (heavy AI fingerprint) to 10
-    (indistinguishable from a senior statistician's prose).
-
-    Do not soften. Senior statisticians prefer direct feedback.
-    The job of this audit is to surface what a critical reviewer
-    would notice on first read.
-```
+Send the prompt in `references/codex-prompts.md` ("Step 18.1: First Call") with the polished text, the supporting artifacts, the output of the Step 16 command, the preamble and the compile log. Its seven parts are listed in Step 18 above. It ends with a voice score from 1 to 10, which is used only to compare the rounds of this manuscript.
 
 ### Step 18.2: Run the dialogue with Codex
 
@@ -670,19 +526,7 @@ Special cases:
 
 For abstracts and introductions especially, consider one follow-up round:
 
-```
-mcp__codex__codex-reply:
-  threadId: [from Step 18.1]
-  prompt: |
-    Here is the revised version after applying your feedback.
-
-    [paste revised text]
-
-    Two questions:
-    1. Have the issues you flagged been resolved?
-    2. What is the score now on the COPSS-style scale, and what is
-       the single next change that would raise it most?
-```
+Send the prompt in `references/codex-prompts.md` ("Step 18.3: Second Iteration") through `mcp__codex__codex-reply`. It asks whether the flagged issues are resolved, for the new voice score, and for the one change that would raise it most.
 
 ### Step 18.4: Document the dialogue
 

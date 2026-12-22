@@ -6,8 +6,9 @@ Use this reference when `stat-paper-plan` needs help shaping the paper's story o
 
 - `stat-style-discipline.md` covers punctuation rules (em-dash, colon, semicolon), AI-template patterns to avoid, COPSS-style scholar writing patterns, and paragraph and bullet discipline. Read it during any drafting or polishing pass.
 - `stat-figure-design.md` covers figure design rules (no titles, caption discipline, legend placement, sizing). Read it before generating any figure.
-- `stat-theory-writing.md` covers theorem statements, assumption patterns, proofs, the main line of the supplement, rate comparison tables. It is the one style standard for theory; read it before writing the main results section or any proof.
+- `stat-theory-writing.md` covers theorem statements, assumption patterns, proofs, the main line of the supplement, comparison tables. It is the one style standard for theory; read it before writing the main results section or any proof.
 - `stat-application-writing.md` covers application paper structure (data-first narrative, EDA, application section). Read it before writing an application paper.
+- `stat-evidence-checks.md` covers what a simulation or a data analysis must let the reader judge: multiple testing, data overlap, missing data, failed runs, type of band, choice of setting, Monte Carlo error, evidence for a rate, validation. Read it before planning, writing or reviewing either.
 - `stat-positioning-and-claims.md` covers the positioning audit, the technical claim strength audit, and the `CLAIM_SUPPORT_MAP.md` artifact. Read it before drafting or polishing any front matter.
 - `stat-codex-dialogue.md` covers the dialogue principle for any Codex MCP review: discuss until convergence rather than apply wholesale. Read it before any Codex call.
 - `stat-latex-audit.md` covers template conformance (documentclass, packages, font, line spacing, margins, bibliography style, venue-required blocks) and LaTeX integrity (undefined references, undefined citations, missing images, log warnings, cross-file references). Read it before compiling or polishing.
@@ -75,7 +76,7 @@ Primary contribution is a new theoretical result (rate, bound, characterization,
 **Key elements:**
 - Clean problem formulation with precisely stated model
 - Main theorem(s) with all assumptions listed before the statement
-- Rate comparison with prior work (table strongly recommended)
+- Comparison with prior work, in a table when the contribution suits one (`stat-theory-writing.md`, "Comparison Tables")
 - Proofs pointed to from the main text; a sketch only for a new idea
 - Simulations that verify the theoretical predictions quantitatively
 - Full proofs in supplement
@@ -122,7 +123,7 @@ Primary contribution is solving a real scientific problem using a new or adapted
 - Simulation studies designed to mimic the real data
 - **Extensive real data analysis as the centerpiece (4-6+ pages)**
 - Substantive scientific findings with domain interpretation
-- Validation through holdout, cross-validation, sensitivity analyses
+- Validation of the kind that fits the goal, chosen in advance (`stat-evidence-checks.md`)
 - Practical recommendations for domain scientists
 - Data and code availability
 
@@ -189,11 +190,13 @@ Most statistics reviewers read:
 
 ## Abstract Formulas
 
+Every abstract states the most important conclusion and the condition it holds under. A number is optional. A rate belongs there when the rate is the contribution.
+
 ### Theory Paper Abstract (5-6 sentences)
 
 1. Problem context: what statistical problem, in what setting
 2. Gap: what is unknown or suboptimal in existing work
-3. Main result: the theorem in plain language with the rate or bound
+3. Main result: the most important conclusion in plain language, with its condition
 4. Approach: the proof technique or key insight
 5. Verification: simulation or data confirmation
 6. Implication: what this enables or resolves
@@ -215,7 +218,7 @@ Most statistics reviewers read:
 2. Statistical challenge: what feature of the data makes standard analysis inadequate
 3. Proposed approach: what method is developed or adapted
 4. Application result: what the analysis discovered (the most important sentence — name the finding)
-5. Validation: how the finding was checked (cross-validation, sensitivity, comparison)
+5. Validation: how the finding was checked
 6. Implication: what this means for the domain
 7. (Optional) Code/data availability or method generality
 
@@ -398,8 +401,10 @@ in Assumptions~\ref{ass:smoothness}--\ref{ass:design}.
 
 ### After the Theorem
 
-Add one to three sentences only when they say what the statement cannot: what drives the rate,
-how it compares with prior bounds (or point to the rate table), whether it is optimal. A remark or
+A main result gets a short reading of one to three sentences that say what the statement cannot:
+what drives the rate, how it compares with prior bounds (or point to the comparison table), whether
+it is optimal, which setting it tells the user to choose. Another result gets one only when the
+reader needs it. A remark or
 corollary appears only when the main line uses it; an extension is one Discussion sentence
 unless the author wants it developed as an announced supplement section (`stat-theory-writing.md`,
 "Remark Patterns").
@@ -431,20 +436,20 @@ Every simulation must specify:
 - Distribution of errors: $\varepsilon \sim$ what?
 - True parameter values or functions
 - Sample sizes: multiple (e.g., n = 100, 500, 2000)
-- Number of replications: from the precision the main metric needs. An estimated proportion $p$ has standard error $\sqrt{p(1-p)/B}$
+- Number of replications: from the precision the main metric needs. A proportion $p$ estimated from $B$ independent replications with the same success probability, $B$ fixed in advance, has standard error $\sqrt{p(1-p)/B}$
 
 ### Essential Elements
 
 1. **Multiple DGPs**: at least 2-3 scenarios testing different aspects
-2. **Multiple sample sizes**: to verify convergence rates
+2. **Multiple sample sizes**: to show how the error, coverage or power changes
 3. **Comparison methods**: 3-5 existing methods (not just the oracle)
 4. **Relevant metrics**: MSE, coverage, power, computation time
-5. **Standard errors**: from Monte Carlo replications
-6. **Rate verification**, when a simulation is to support a rate: the design for that kind of claim (`rate-verification-designs.md`)
+5. **Monte Carlo error** of the main metrics and the main comparisons, and the number of failed runs (`stat-evidence-checks.md`)
+6. **Rate verification**, when the theorem states an exact rate and the main text needs the evidence: the design for that kind of claim (`rate-verification-designs.md`)
 
 ### Table Format
 
-Standard simulation table:
+A simulation table that prints the standard errors:
 ```
 Method  | n=100      | n=500      | n=2000
         | MSE (SE)   | MSE (SE)   | MSE (SE)
@@ -459,7 +464,7 @@ Oracle  | 0.038(002) | 0.010(001) | 0.003(000)
 
 - Lead with the main finding, not the setup
 - Point the reader to what they should notice in each table/figure
-- Compare rates explicitly: "The proposed method's MSE decreases at rate n^{-0.8}, consistent with the theoretical rate n^{-4/5}"
+- When the study checks a rate, compare the error with the rate itself (`rate-verification-designs.md`)
 - Discuss when the method underperforms and why
 
 ## Real Data Analysis
@@ -487,8 +492,8 @@ For application papers, the real data analysis is **not a small demonstration se
 Plan for 4-6+ pages of detailed analysis including:
 - Multiple analyses or views of the data
 - Comparison with the methods practitioners actually use
-- Holdout / cross-validation evidence
-- Sensitivity to modeling choices
+- Validation of the kind that fits the goal (`stat-evidence-checks.md`)
+- Sensitivity to a modeling choice, when the conclusions rest on it
 - Substantive interpretation tied to the scientific literature
 - Practical recommendations
 
@@ -530,7 +535,7 @@ Prefer:
 |---------|-----|
 | Assumptions stated after the theorem | Move assumptions before the first theorem that uses them |
 | "Under mild/standard conditions" without specifics | List actual assumptions by label |
-| Rate comparison buried in text | Add a comparison table |
+| Several prior rates, assumptions or properties compared in running text | Put them in one comparison table |
 | Proof sketch after every theorem | Point to the proof; sketch only a new idea the reader needs, in one prose paragraph (`stat-theory-writing.md`) |
 | Minimax lower bound claimed but not proved | Either prove it or cite the source explicitly |
 | Constants hidden in O(·) notation without discussion | Discuss what constants depend on |
@@ -540,7 +545,8 @@ Prefer:
 | Mistake | Fix |
 |---------|-----|
 | Only one sample size | Use at least 3 sample sizes spanning an order of magnitude |
-| No standard errors | Report Monte Carlo standard errors |
+| The Monte Carlo error of the main comparison cannot be judged | State the number of replications and show the error in the table, the figure or the supplement (`stat-evidence-checks.md`) |
+| Failed runs are not mentioned | Give their number, cause and handling |
 | Missing comparison methods | Include 3-5 established alternatives |
 | DGP designed to favor proposed method | Include adversarial/challenging DGPs |
 | A rate in several quantities is called verified although only $n$ varied, or the ratio in the rate was held fixed | Vary every quantity in the rate and compare the error with the rate itself (`rate-verification-designs.md`) |

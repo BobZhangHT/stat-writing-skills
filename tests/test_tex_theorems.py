@@ -17,7 +17,7 @@ sys.path.insert(0, str(MODULE.parent))
 
 import tex_theorems as tt  # noqa: E402
 
-SHA256 = "afb083596515363b98c5a7b474e6d99562d2d02717d67a8f174ed451f11c2c76"
+SHA256 = "86084035a4f00584e99886d4a22ab21292dadc95d6146791f8e7020381be91a1"
 
 ALIASES = {"theorem": "theorem", "thm": "theorem", "lemma": "lemma", "lem": "lemma", "corollary": "corollary",
            "proposition": "proposition", "assumption": "assumption", "remark": "remark"}
@@ -354,6 +354,8 @@ class HeadingTests(unittest.TestCase):
         self.assertEqual(self.regions(text), [(["a"], "One.\n\\subsection{Case 2: large $n$}\nTwo.")])
 
     def test_run_in_headings(self):
+        for skip, n in (("3pt plus 1fil", 1), ("\\baselineskip ", 1), ("-.5\\bigskipamount minus 2 true pt ", 1), ("3pt Hence ", 0), ("", 0)):
+            self.assertEqual(len(tt.headings("\\vskip " + skip + "\\textbf{Proof of Lemma~\\ref{a}.} One.\n")), n, skip)
         text = "\\textbf{Proof of Lemma~\\ref{a}.} One.\n\n\\noindent{\\bf Proof of Theorem}~\\ref{b}. Two.\n"
         self.assertEqual([x for x, _ in self.regions(text)], [["a"], ["b"]])
 

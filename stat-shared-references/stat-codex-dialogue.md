@@ -96,7 +96,7 @@ Equally, Codex is likely to be right on these dimensions. Pushback that contradi
 | Detection of em-dashes, watchwords, hedge-stacking | Mechanical pattern matching |
 | Vague positioning ("existing methods do not address" without naming any) | Easy to detect |
 | Missing assumption in a theorem | Detectable from the proof structure |
-| Caption that depends on the surrounding paragraph | Visible from the text |
+| Caption that misses content, panels, units or uncertainty, or that draws a conclusion | Visible from the text |
 | Generic field-background openings | Pattern-matched |
 | Imbalance between sections (e.g., 1-paragraph data section in an application paper) | Easy to measure |
 | Generic closing phrases | Easy to detect |
@@ -112,6 +112,8 @@ Stop iterating with Codex when one of the following holds.
 3. The dialogue has reached diminishing returns (at most 3 rounds per point, `MAX_REVIEW_ROUNDS = 3`; the same cap as the proof pipeline).
 
 Do not iterate indefinitely. The point is convergence, not unanimity.
+
+A 1-10 score in a review prompt compares the rounds of one manuscript. It is not a rating of the paper and not a target: a round has converged by the test above, whatever the score.
 
 ## Anti-churn escalation
 

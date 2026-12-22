@@ -33,13 +33,19 @@ set spans the four journals, theory and methodology papers, and 2018 to 2025.
 Each venue has three to five papers. Venue tendencies below are therefore tentative, while
 patterns shared by all sixteen are firm.
 
+A second group, measured but not read as models, is in "Papers accepted in 2026" below.
+
 ## How to use this reference
 
 1. Run the measured profile on the whole manuscript:
    `python3 "$HOME/.claude/skills/stat-shared-references/scripts/prose_metrics.py" --main main.tex --bands "$HOME/.claude/skills/stat-shared-references/exemplar_prose_bands.json" --venue JASA`.
-   A CANDIDATE is a value outside the exemplar range; with `--venue`, lengths are judged against
-   that venue's papers; outside the four journals, omit `--venue` for the pooled comparison.
-   It is a prompt to look, not an error. A theory paper legitimately has more
+   A CANDIDATE is a value above the range of both groups, the sixteen exemplars and the papers
+   accepted in 2026, or below both; for habits such as hedges and semicolons, only above. With
+   `--venue`, six measures (words of the abstract, the introduction and the main text, sections, main
+   results, sentences per paragraph) are judged by what that venue's papers in each group show, and stay
+   INFO when a group has none. All other measures keep the pooled comparison, and outside the four
+   journals, where `--venue` is omitted, these six do too.
+   A CANDIDATE is a prompt to look, not an error. A theory paper legitimately has more
    displays. Submission limits are in `stat-venue-checklists.md`. For an excerpt, skip the metrics
    and use the patterns below.
 2. Check the draft's logic against the patterns in "Logic of each part" below.
@@ -58,14 +64,14 @@ percentile range across the sixteen papers in brackets.
 | Quantity | Median [p10, p90] | Reading |
 |---|---|---|
 | Abstract | 176 words [138, 213] | Biometrika 109 to 139; JASA 177 to 222, some of them above the journal's limit |
-| Introduction | 1500 words [614, 2340] | Biometrika 370 to 660; AoS up to 4000 |
-| Main text prose | 7000 words [3456, 9161] | Biometrika 2240 to 4470 |
+| Introduction | 1516 words [614, 2340] | Biometrika 370 to 660; AoS up to 4000 |
+| Main text prose | 6979 words [3456, 9161] | Biometrika 2240 to 4470 |
 | Sentences per paragraph | 3.75 [2.5, 4] per paper; paper p90 about 7 | Short paragraphs, one step each |
-| One-sentence paragraphs, lead-ins excluded | 10% [4%, 26%] | A lead-in to a display, result or list is not counted |
+| One-sentence paragraphs that are not lead-ins | 10% [4%, 26%] of all paragraphs | A lead-in to a display, result, proof or list is a paragraph, but not one of these |
 | Words per sentence | 19 [16, 21]; paper p90 about 34 | Long sentences are rare, not banned |
 | Sentences of commentary after a main result | 3 [1.3, 4] | Counted after a result or a group of adjacent results, skipping a proof in between |
 | Displays per 1000 words | 5.7 [4.0, 7.1] | |
-| "we" per 1000 words | 21.5 [15.7, 26.4] | First person plural throughout |
+| "we", "our" and "us" per 1000 words | 21.5 [15.7, 26.4] | First person plural throughout |
 | Prose colons per 1000 words | 1.3 [0.4, 2.1] | A colon followed by words, not a display or list |
 | Semicolons per 1000 words | 1.7 [0.3, 4.3] | |
 | Em-dashes per 1000 words | 0 [0, 1.6] | Most papers use none |
@@ -80,6 +86,63 @@ percentile range across the sixteen papers in brackets.
 | Introduction with any list | 6 of 16 | Contributions are usually prose |
 | Introduction with an explicit outline of the paper | 9 of 16 (counted by hand) | From one sentence to a paragraph or an enumerated outline; 2 more point to sections inside the contributions |
 | Performance numbers quoted in simulation prose | 0 to 9 per paper, typically 0 to 3 | Numbers live in tables and figures |
+
+## Papers accepted in 2026
+
+Twenty-five journal papers whose arXiv pages announce acceptance in 2026; the journal record of 21
+of them was found in Crossref. They show current practice and were not chosen as models of style.
+For the logic of each part and for wording, follow the sixteen exemplars.
+
+| Venue | arXiv |
+|---|---|
+| AoS | 2505.23046, 2508.05818, 2508.13831, 2504.10719, 2411.13763 |
+| JASA T&M | 2501.02703, 2408.09155, 2505.01357, 2411.15624, 2206.12041 |
+| JASA ACS | 2410.03619, 2501.07336 |
+| JRSS-B | 2601.01471, 2409.04970, 2504.06903, 2602.22590, 2402.09698 |
+| Biometrika | 2502.10010, 2512.16759, 2512.05333, 2309.15769, 2406.00866 |
+| AOAS | 2609.09389, 2604.03827, 2601.07044 |
+
+Medians, with the 10th to 90th percentile range in brackets:
+
+| Quantity | Accepted in 2026 | Sixteen exemplars |
+|---|---|---|
+| Abstract, words | 179 [137, 204] | 176 [138, 213] |
+| Introduction, words | 1180 [613, 2143] | 1516 [614, 2340] |
+| Main text prose, words | 6671 [4678, 8771] | 6979 [3456, 9161] |
+| Sections | 7 [5.4, 8] | 6.5 [5, 8] |
+| Words per sentence | 20 [18, 24.6] | 19 [16, 21] |
+| Theorems, propositions and corollaries in the main text | 6 [2, 11.6] | 6 [2.5, 11] |
+| Displays per 1000 words | 4.1 [2.1, 8.9] | 5.7 [4.0, 7.1] |
+| Sentences inside a paragraph opening with a logical connective | 17% [14%, 26%] | 18% [13%, 22%] |
+| Median caption of a paper, words | 20 [8, 49] | 27 [4, 68] |
+
+The exemplars were measured when a line break with a length (`\\[2pt]`) still counted as a display. In two of the 25
+papers of 2026 this had added a fifth or more to the count and in the others at most 4%, so the upper end for the
+exemplars may be a little too high. The last row takes the median over all captions of the main text (figures, tables, algorithms) within each
+paper first; 24 of the 25 papers and 15 of the sixteen exemplars have captions. Pooled over the main texts of the
+25 papers, the 140 figure captions have a median of 35 words and a 90th percentile of 73
+(30 of them are panel labels or titles under eight words); the 43 table captions have 16 and 52.
+
+How many of the 25 papers do each of the following. The counts say what is common; none of them is
+a rule of a journal. The rules drawn from them are in the file that owns the subject.
+
+| Practice | Papers | Rule in |
+|---|---|---|
+| A performance number in the abstract | 0; one gives a statistical rate and one the order of convergence of an algorithm | `stat-writing-principles.md`, "Abstract Formulas" |
+| Monte Carlo standard errors in a simulation table | 1, for one of its five metrics | `stat-evidence-checks.md`, "Monte Carlo error" |
+| Monte Carlo error shown in at least one figure | 5 | the same |
+| A plot or regression of the error against its rate | 1 | `stat-evidence-checks.md`, "Evidence for a rate" |
+| A table that compares rates | 1; three more compare assumptions, properties or concepts | `stat-theory-writing.md`, "Comparison Tables" |
+| A conclusion inside a caption | about 5, judged by hand | `stat-figure-design.md`, "Caption Discipline" |
+| Best values set in bold | 1 | `stat-figure-design.md`, "Tables" |
+| A recommendation on which setting to use | at least 11 | `stat-evidence-checks.md`, "Choice of setting" |
+| A proof sketch in the main text | 1 | `stat-theory-writing.md`, "Proof Sketches in the Main Text" |
+| Contributions set as a list | 3 | `stat-writing-principles.md`, "Contribution Statements" |
+| A separate section on the limitations of the paper | 0 | `stat-writing-principles.md`, "Discussion Section" |
+
+With four ICML and NeurIPS papers of the same period, the main texts hold 180 theorems, propositions
+and corollaries. Of these, 174 open with their hypotheses or setting and 147 carry no list of several
+conclusions; the median statement has 47 words.
 
 ## Logic of each part
 
@@ -160,8 +223,9 @@ related results do, they share one reading right after the pair.
   naive, oracle or negative-control reference.
 - **Results as trend, then mechanism, then link to theory** ("as Theorem 2 predicts"). Each
   failing competitor gets one sentence with its reason. Performance numbers stay in tables,
-  figures and captions; the prose quotes few or none. Captions carry the design and often the
-  takeaway. Uncertainty appears as Monte Carlo standard errors in captions or table notes.
+  figures and captions; the prose quotes few or none. Captions carry the design, and in these papers
+  often the takeaway too; the house rule leaves it to the text. Where Monte Carlo error is shown, a
+  caption or table note says what it is.
 
 ### Real-data analysis
 
@@ -289,6 +353,8 @@ These rules in `stat-style-discipline.md` are deliberately stricter than the exe
   use the standard term or a plain description.
 - Manual emphasis: the exemplars occasionally italicize a key sentence; the house rule allows
   italics only at a term's first definition.
+- Captions: the exemplars often close with the takeaway; the house rule is content, panels, units and
+  uncertainty (`stat-figure-design.md`).
 
 ## Do not imitate
 

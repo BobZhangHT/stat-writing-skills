@@ -19,6 +19,7 @@ Both repositories keep the same copy of this file, each with its own list.
 
 from __future__ import annotations
 
+import itertools
 import json
 import os
 import re
@@ -69,6 +70,32 @@ for script, arguments in json.load(sys.stdin):
     answers.append(answer)
 print(json.dumps(answers))
 """
+
+
+def once(pairs: list) -> dict:
+    """A JSON object in which a key given twice is an error; json.loads would keep the last value and drop the first."""
+    if len({key for key, _ in pairs}) < len(pairs):
+        raise ValueError("a key is given twice")
+    return dict(pairs)
+
+
+def pinned(call: list) -> bool:
+    """Do the fields of the Codex call that opens call[0] name the one model and effort of the protocol? Only the call's
+    own fields count: no comment, and no line inside the value of a field (a prompt, instructions). A field given twice
+    pins nothing, and a longer name ("...-mini") is another model."""
+    def indent(line):
+        return len(line) - len(line.lstrip())
+    lines = [line for line in call if line.strip()]
+    inside = list(itertools.takewhile(lambda line: indent(line) > indent(lines[0]), lines[1:]))
+    level = min(map(indent, inside), default=0)
+    fields = [m.groups() for m in (re.match(r"""\s*["']?(\w+)["']?\s*:\s*(.*?)\s*(?:\s#.*)?$""", line)
+                                   for line in inside if indent(line) == level) if m]
+    model, config = ([value for name, value in fields if name == wanted] for wanted in ("model", "config"))
+    try:
+        efforts = [json.loads(value, object_pairs_hook=once).get("model_reasoning_effort") for value in config]
+    except (ValueError, AttributeError):
+        efforts = []
+    return model == ["gpt-6.3-astra"] and efforts == ["medium"]
 
 
 def installed(root: Path) -> dict:
@@ -228,6 +255,32 @@ class InstalledDocumentsTest(unittest.TestCase):
             skills = Path(home) / ".claude" / "skills"
             copied = {p.relative_to(skills).as_posix() for p in skills.rglob("*")}
         self.assertEqual(sorted(set(self.here) - copied), [])
+
+    def test_codex_calls_pin_the_reviewer(self):
+        """A call without a model takes whatever the user's Codex is set to; the protocol knows one model and effort."""
+        loose = []
+        for document, text in self.documents.items():
+            for start, language, lines in blocks(text):
+                for i, line in enumerate(lines):
+                    if language is not None and line.strip() == "mcp__codex__codex:" and not pinned(lines[i:]):
+                        loose.append(f"{document}:{start + i}")
+        self.assertEqual(loose, [])
+
+    def test_what_pins_the_reviewer(self):
+        effort = '  config: {"model_reasoning_effort": "medium"}'
+        call = ["mcp__codex__codex:", "  model: gpt-6.3-astra", effort + "   # one tier", "  prompt: |", "    Review."]
+        self.assertTrue(pinned(call))
+        self.assertTrue(pinned(call[:3] + ["  developer_instructions: |", "    model: gpt-5"] + call[3:]))
+        inner = ["  model: gpt-6.3-astra-mini", effort, "  developer_instructions: |", "    model: gpt-6.3-astra", "  prompt: x"]
+        for one, other in (("high", "medium"), ("medium", "high"), ("medium", "medium")):
+            twice = '  config: {"model_reasoning_effort": "%s", "model_reasoning_effort": "%s"}' % (one, other)
+            self.assertFalse(pinned(["mcp__codex__codex:", call[1], twice]), twice)
+        for loose in (inner, [call[1], effort, "  prompt: |", "    Review.", "  model: gpt-5"], [call[1], effort, effort],
+                      ["  model: gpt-6.3-astra-mini", effort], ["  # model: gpt-6.3-astra", effort], [effort],
+                      ["  model: gpt-6.3-astra"], ["  model: gpt-6.3-astra", effort.replace("medium", "high")],
+                      ["  model: gpt-6.3-astra", "  # " + effort.strip()], ["  prompt: |", "    model: gpt-6.3-astra", effort],
+                      ["other:", "  model: gpt-6.3-astra", effort], ["  model: gpt-6.3-astra", "  config: medium"]):
+            self.assertFalse(pinned(["mcp__codex__codex:", *loose]), loose)
 
     def test_the_rules_notice_mistakes(self):
         script = f"{SKILLS}stat-shared-references/scripts/tex_theorems.py"

@@ -5,6 +5,7 @@ stat-shared-references/cited-results-lock-protocol.md
 stat-shared-references/codex-protocol.md
 stat-shared-references/equivalence-ledger-protocol.md
 stat-shared-references/lit-cache-verify-protocol.md
+stat-shared-references/literature-cache-protocol.md
 stat-shared-references/proof-architecture-register.md
 stat-shared-references/rate-verification-designs.md
 stat-shared-references/scripts/proof_architecture_check.py

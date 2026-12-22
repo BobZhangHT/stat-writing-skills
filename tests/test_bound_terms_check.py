@@ -18,6 +18,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
+import random
 import re
 import subprocess
 import sys
@@ -212,11 +213,12 @@ class LevelsAreEarned(Checker):
             by_id, level = self.check(spec(**window), cells(1.015))       # 1.5 standard errors in each of 30 cells
             self.assertEqual((by_id["variance.constant"]["status"], by_id["variance.upper"]["status"], level),
                              ("PASS", "FAIL", "E"))
-            self.assertIn("all cells together do", by_id["variance.upper"]["detail"])
+            self.assertIn("all 30 cells together do", by_id["variance.upper"]["detail"])
+            self.assertEqual(by_id["variance.upper"]["numbers"]["run_again"], list(range(30)))
         by_id, level = self.check(spec(), cells(1.002))                   # within the error of the mean ratio
         self.assertEqual((by_id["variance.upper"]["status"], level), ("NOT_APPLICABLE", "TL-candidate"))
         # the excess stands in the ten cells that a window keeps out of the fits
-        early = {"fit_min": {"n": 400}}
+        early = {"fit_min": {"n": 400}}                                   # (cells count equally, whatever their errors)
         for ratio, want in ((1.015, ("FAIL", "E")), (1.0, ("PASS", "TL-candidate")), (0.97, ("PASS", "TL-candidate"))):
             by_id, level = self.check(spec(**early), cells(lambda n, d: ratio if n < 400 else 1.0))
             self.assertEqual((by_id["variance.upper"]["status"], level), want, ratio)
@@ -337,15 +339,15 @@ class ValidBoundsAreAccepted(Checker):
     def test_a_term_may_be_switched_off(self):
         off = [{**r, "T2": 0.0, "bias": 0.0, "bias_mcse": 0.0, "mse": r["var"], "mse_mcse": r["var_mcse"],
                 "bound": 1.2 * r["T1"]} for r in cells() if r["d"] == 1]
-        by_id, level = self.check(spec(isolation_ratio=1e6), cells() + off)
+        by_id, level = self.check(spec(isolation_ratio=1e6, true_zeros=["bias_mcse"]), cells() + off)
         self.assertEqual(level, "E")
         self.assertEqual(by_id["shares"]["numbers"]["shares"]["variance"]["status"], "PASS")     # alone in 6 cells
         json.dumps(by_id, allow_nan=False)
-        by_id, level = self.check(spec(), cells() + off)
+        by_id, level = self.check(spec(true_zeros=["bias_mcse"]), cells() + off)
         self.assertEqual(level, "TL-candidate", by_id["match_level"]["detail"])
         self.assertIn("30 of 36 cells (a stated value of 0 at 6 cells)", by_id["bias.fit_window"]["detail"])
         off[0] = {**off[0], "bias": 0.01, "bias_mcse": 0.001, "mse": off[0]["mse"] + 0.01}
-        by_id, _ = self.check(spec(), cells() + off)
+        by_id, _ = self.check(spec(true_zeros=["bias_mcse"]), cells() + off)
         self.assertEqual([c["cell"] for c in by_id["bias.upper"]["numbers"]["cells"]], [30])
         self.assertEqual(by_id["bias.upper"]["status"], "FAIL")
 
@@ -394,8 +396,9 @@ class ValidBoundsAreAccepted(Checker):
             return self.check(spec(lhs_identity=False, lhs_diff_mcse="e"), rows)[0]["reconcile.lhs"]
         near = found(1.01, 0.0005)
         self.assertEqual(near["status"], "PASS")                       # 1% apart, tolerance 5%
-        self.assertEqual(len(near["numbers"]["exact_equality_rejected"]), 10)
-        self.assertEqual(found(1.15, 0.0005)["status"], "FAIL")
+        self.assertGreater(len(near["numbers"]["exact_equality_rejected"]), 10)      # the report lists all of them
+        far = found(1.15, 0.0005)
+        self.assertEqual((far["status"], far["numbers"]["run_again"]), ("FAIL", list(range(30))))
         self.assertEqual(found(1.0, 0.03)["status"], "WARN")
 
     def test_probability_bound_needs_no_bound_on_the_mean(self):
@@ -421,18 +424,180 @@ class ValidBoundsAreAccepted(Checker):
         self.assertEqual(level, "TL-candidate")
         self.assertIn("level of the expectation bound", by_id["match_level"]["detail"])
 
+    def test_a_true_bound_is_not_failed_by_the_weights_of_its_cells(self):
+        """A bounded loss with a long left tail, (d/n) Bernoulli(0.98): a high estimate has a small estimated error, and
+        weights from these errors lift the mean of a true identity above 1 in most runs."""
+        rng, failed = random.Random(5), 0
+        one = spec({"exponents": {"n": -1, "d": 1}}, rhs_factor=1)
+        one["terms"] = one["terms"][:1]
+        for _ in range(60):
+            rows = []
+            for n in range(10, 20):
+                for d in range(1, 16):
+                    x = sum(rng.random() < .02 for _ in range(300)) / 300                 # the share of zeros
+                    v, s = (1 - x) * d / n, math.sqrt(max(x, 1 / 300) * (1 - x) / 299) * d / n
+                    rows.append({"n": n, "d": d, "T1": .98 * d / n, "var": v, "var_mcse": s, "mse": v, "mse_mcse": s, "bound": d})
+            failed += "all cells together" in self.check(one, rows)[0]["variance.upper"]["detail"]
+        self.assertLessEqual(failed, 6)
+
     def test_a_value_without_monte_carlo_error(self):
-        outside = cells(var_mcse=lambda r: 0.0 if r["n"] == 100 else 0.01 * r["var"])
-        self.assertEqual(self.check(spec(fit_min={"n": 200}), outside)[1], "TL-candidate")
+        """It is compared as it is, and takes part in the fits: a noiseless run is a recommended isolating device."""
+        some = cells(var_mcse=lambda r: 0.0 if r["n"] == 100 else 0.01 * r["var"])
         paired = spec({"analytic_exact": False, "log_ratio_mcse": "e", "analytic_mcse": "var_mcse"},
-                      envelope={**ENV, "rhs_mcse": "mse_mcse"})
-        for sp, rows in ((spec(), outside), (spec(), cells(var_mcse=lambda r: 0.0)), (paired, cells(e=lambda r: 0.0))):
+                      envelope={**ENV, "rhs_mcse": "mse_mcse"}, true_zeros=["e"])
+        known = {"true_zeros": ["var_mcse"]}
+        for sp, rows in ((spec(fit_min={"n": 200}, **known), some), (spec(**known), some),
+                         (spec(**known), cells(var_mcse=lambda r: 1e-17 * r["var"])),           # 0 up to rounding
+                         (paired, cells(e=lambda r: 0.0))):
             by_id, level = self.check(sp, rows)
-            self.assertEqual((by_id["variance.fit"]["status"], by_id["variance.upper"]["status"], level),
-                             ("NOT_CHECKED", "NOT_APPLICABLE", "E"))
-            self.assertIn("no Monte Carlo error", by_id["variance.fit"]["detail"])
+            self.assertEqual((by_id["variance.fit"]["status"], level), ("PASS", "TL-candidate"))
+            self.assertEqual("no Monte Carlo error" in by_id["variance.fit"]["detail"], "fit_min" not in sp)
+        for factor, broken in ((lambda n, d: 1 - 1 / n, None),                  # below its value, and near it
+                               (lambda n, d: 1 + 1e-6, "upper"), (0.8, "constant"), (lambda n, d: d ** -0.2, "form"),
+                               (lambda n, d: d ** -0.2, "exponents"), (lambda n, d: 1 - (n == 400) / 5, "fit")):
+            by_id, level = self.check(spec(**known), cells(factor, var_mcse=lambda r: 0.0))
+            self.assertEqual(level, "E" if broken else "TL-candidate", broken)
+            if broken:
+                self.assertEqual(by_id[f"variance.{broken}"]["status"], "WARN" if broken == "fit" else "FAIL")
         exact = cells(bound=total, mse_mcse=lambda r: 0.0)                    # equal to the bound, up to rounding
-        self.assertEqual(self.check(spec(rhs_factor=1), exact)[0]["envelope"]["status"], "PASS")
+        self.assertEqual(self.check(spec(rhs_factor=1, true_zeros=["mse_mcse"]), exact)[0]["envelope"]["status"], "PASS")
+
+    def test_equal_replicates_do_not_show_that_there_is_no_error(self):
+        """T1 (1 + 1000 J) with J ~ Bernoulli(1e-5) lies 1% above T1, and 2000 replicates hold no J = 1 in most cells: each
+        of them then gives T1, with a standard deviation of 0. Such a zero is refused, whatever column it stands in."""
+        two = spec({"analytic_exact": False, "log_ratio_mcse": "e", "analytic_mcse": "a"}, lhs_identity=False, lhs_diff_mcse="g",
+                   rhs_diff_mcse="h", envelope={**ENV, "rhs_mcse": "b"})
+        fine = {c: (lambda r: 1e-3 * r["bound"]) for c in "aebgh"}
+        self.check(two, cells(**fine))
+        for column in ("var_mcse", "bias_mcse", "mse_mcse", *fine):
+            for value in (0.0, 1e-20):
+                rows = cells(**fine)
+                rows[7][column] = value
+                self.rejects(two, rows, f"column '{column}' is 0 in cell 7.")
+        self.rejects(spec(), cells(var_mcse=lambda r: 0.0), "cells 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 and 20 more.")
+        self.rejects(spec(true_zeros=["var"]), cells(), "error columns that the spec names")
+        self.assertEqual(self.check(spec(true_zeros=["var_mcse"]), cells())[1], "TL-candidate")
+
+    def test_every_cell_counts_in_the_mean(self):
+        """Exact cells below the stated value offset the excess of others."""
+        rows = cells(lambda n, d: 0.96 if n == 100 else 1.005, var_mcse=lambda r: 0 if r["n"] == 100 else 0.01 * r["T1"])
+        by_id, _ = self.check(spec(true_zeros=["var_mcse"]), rows)                 # the mean ratio is 0.9975
+        self.assertEqual(by_id["variance.upper"]["status"], "NOT_APPLICABLE")
+        rows = cells(lambda n, d: 1.0 if n == 100 else 1.005, var_mcse=lambda r: 0 if r["n"] == 100 else 0.01 * r["T1"])
+        by_id, _ = self.check(spec(true_zeros=["var_mcse"]), rows)
+        self.assertIn("all 30 cells together do (mean ratio 1.004, lower limit 1.001)", by_id["variance.upper"]["detail"])
+
+    def pooled(self, draws, runs=200, cells=100, seed=3, **term):
+        """In how many of the runs do all cells together show an excess? draws(rng): one cell, {column: value}."""
+        term = {"name": "v", "analytic": "T", "measured": "v", "measured_mcse": "v_mcse", **term}
+        rng, shown = random.Random(seed), 0
+        for _ in range(runs):
+            rows = [{"n": n, **draws(rng)} for n in range(1, cells + 1)]
+            c = self.mod.check_term_inequality(rows, {"params": ["n"], "terms": [term]}, term, range(cells))
+            shown += "cells together do" in c["detail"]
+        return shown
+
+    def test_the_bias_of_a_ratio_of_two_estimates_is_no_excess(self):
+        """All ratios are 1. With an error of 10% in the stated value the ratio is 1% too large on average, about one
+        standard error of the mean of 100 cells. Nominal are 5 of 200 runs, and without the correction it was one in seven."""
+        def separate(u, v):
+            return lambda rng: {"T": rng.gauss(1, v), "T_mcse": v, "v": rng.gauss(1, u), "v_mcse": u}
+        for u, v in ((0.02, 0.1), (0.1, 0.1), (0.1, 0.02)):
+            self.assertLessEqual(self.pooled(separate(u, v), analytic_mcse="T_mcse"), 12, (u, v))
+
+        def joint(u, v, corr, mean=1.0):
+            def draw(rng):
+                a, b = rng.gauss(0, 1), rng.gauss(0, 1)
+                return {"T": 1 + v * a, "T_mcse": v, "v": mean * (1 + u * (corr * a + (1 - corr ** 2) ** 0.5 * b)), "v_mcse": u,
+                        "e": (u * u + v * v - 2 * corr * u * v) ** 0.5}
+            return draw
+        for u, v, corr in ((0.05, 0.1, 0.95), (0.1, 0.05, 0.95), (0.05, 0.05, 0.5)):
+            for known in ({}, {"analytic_mcse": "T_mcse"}):                 # the error of the stated value by itself
+                self.assertLessEqual(self.pooled(joint(u, v, corr), log_ratio_mcse="e", **known), 12, (u, v, corr, known))
+        # A true excess is found, more often when that error is given.
+        found = [self.pooled(joint(0.06, 0.01, 0.5, 1.02), log_ratio_mcse="e", **known) for known in ({}, {"analytic_mcse": "T_mcse"})]
+        self.assertTrue(60 < found[0] < found[1], found)
+
+    def test_a_cell_near_zero_stays_in_the_mean(self):
+        """Its logarithm would rule the mean, or not exist. T1 is estimated with an error of 1%."""
+        for low in (0, 0.001, 0.01, 0.1):
+            for other, cell in ((1.0, lambda n, d: n == 100 and d == 1), (1.01, lambda n, d: n == 100)):
+                rows = cells(lambda n, d: low if cell(n, d) else other, var_mcse=lambda r: 0.01 * r["T1"], a=lambda r: 0.01 * r["T1"])
+                by_id, _ = self.check(spec({"analytic_exact": False, "analytic_mcse": "a"}, fit_min={"n": 200}), rows)
+                self.assertEqual(by_id["variance.upper"]["status"], "PASS", (low, other))
+        # The covariance that an error of the log ratio stands for cannot be larger than the two errors allow.
+        term = {"name": "v", "analytic": "T", "measured": "v", "measured_mcse": "u", "analytic_mcse": "a", "log_ratio_mcse": "e"}
+        near = [{"n": n, "T": 1, "v": 1e-6 if n == 1 else 1, "u": 0.01, "a": 0.01, "e": 0.01} for n in range(1, 31)]
+        c = self.mod.check_term_inequality(near, {"params": ["n"], "terms": [term]}, term, range(1, 30))
+        self.assertEqual(c["status"], "PASS", c)
+
+    def test_a_cell_measured_as_0_in_a_joint_simulation(self):
+        """It has no log ratio, and what stands for the error of one is not read. The difference decides, if the error of
+        the stated value is given; it is at most the sum of the two errors."""
+        both = {"analytic_exact": False, "analytic_mcse": "a", "log_ratio_mcse": "e"}
+        without = {k: v for k, v in both.items() if k != "analytic_mcse"}
+
+        def upper(term, at_zero, low=0.0, low_mcse=0.0, a=0.01, **kw):
+            rows = cells(lambda n, d: low if n == 100 else 1.0, var_mcse=lambda r: low_mcse * r["T1"] if r["n"] == 100 else 0.01 * r["T1"],
+                         a=lambda r: a * r["T1"], e=lambda r: at_zero if r["n"] == 100 else 0.01, d_mcse=lambda r: 0.01 * r["bound"])
+            by_id, level = self.check(spec(term, envelope={**ENV, "diff_mcse": "d_mcse"}, fit_min={"n": 200}, true_zeros=["var_mcse"], **kw), rows)
+            return by_id["variance.upper"]["status"], level
+        for at_zero in (float("nan"), 0, 0.01, float("inf")):
+            self.assertEqual(upper(both, at_zero), ("PASS", "TL-candidate"), at_zero)
+            self.assertEqual(upper(without, at_zero)[0], "WARN", at_zero)
+        self.assertEqual(upper(both, 0, low=-0.02, low_mcse=0.01)[0], "PASS")          # an unbiased estimate of about 0
+        self.assertEqual(upper(both, 0, low=-0.02, low_mcse=0.2, a=0.2)[0], "WARN")    # each error alone would leave room
+        # In a cell that has a log ratio its error is read.
+        rows = cells(a=lambda r: 0.01 * r["T1"], e=lambda r: 0 if r["n"] == 100 else 0.01, d_mcse=lambda r: 0.01 * r["bound"])
+        self.rejects(spec(both, envelope={**ENV, "diff_mcse": "d_mcse"}), rows, "column 'e' is 0 in cells")
+
+    def test_a_stated_value_of_0_in_a_joint_simulation(self):
+        """Where both estimates are 0, the event that gives the stated term its value may be one that no replicate has met.
+        So the error of the stated value decides there too, and a term that is switched off is declared exact."""
+        def upper(error):
+            rows = cells(lambda n, d: 0.0 if n == 100 else 1.0, e=lambda r: float("nan") if r["n"] == 100 else 0.01,
+                         a=lambda r: (error or 0.0 if r["n"] == 100 else 0.01) * r["T1"])
+            for r in rows:
+                r["T1"] *= r["n"] > 100
+                r.update(mse_mcse=math.hypot(r["var_mcse"], r["bias_mcse"]), bound=1.2 * total(r), d_mcse=0.012 * total(r))
+            term = {"analytic_exact": False, "log_ratio_mcse": "e", **({} if error is None else {"analytic_mcse": "a"})}
+            by_id, level = self.check(spec(term, envelope={**ENV, "diff_mcse": "d_mcse"}, fit_min={"n": 200},
+                                           true_zeros=["var_mcse"] + ["a"] * (error == 0)), rows)
+            return by_id["variance.upper"]["status"], level
+        self.assertEqual([upper(error) for error in (None, 0.01, 0.0)], [("WARN", "E"), ("WARN", "E"), ("PASS", "TL-candidate")])
+
+    def test_signed_path_variables(self):
+        """The variance of a sum of two correlated estimates is (1 + 1 + 2 rho)/n. Its positive summands do not depend on
+        rho, and rho = 0 and rho < 0 have no logarithm."""
+        def table(ratio=lambda n, rho: 1.0, rel=1e-3):
+            rng = random.Random(4)
+            return [{"n": n, "rho": rho, "T1": 1 / n, "R": 1.2 / n, "v": ratio(n, rho) / n * (1 + rng.gauss(0, rel)), "v_mcse": rel / n}
+                    for n in (10, 20, 40, 80, 160) for rho in (-1, -0.5, 0, 0.5, 1)]
+
+        def one(**kw):
+            term = {"name": "v", "analytic": "T1", "analytic_exact": True, "measured": "v", "measured_mcse": "v_mcse",
+                    "isolated_by": "component", "exponents": {"n": -1}, "independent_of": ["rho"], **kw}
+            return {"params": ["n", "rho"], "signed": ["rho"], "lhs_identity": True, "terms": [term], "rhs_factor": 1.2,
+                    "envelope": {"lhs": "v", "lhs_mcse": "v_mcse", "rhs": "R"}}
+        level = self.check(one(), table(lambda n, rho: 0.998))[1]
+        self.assertEqual(level, "TL-candidate")
+        by_id, level = self.check(one(), table(lambda n, rho: 0.8 + 0.1 * rho))
+        self.assertEqual((by_id["v.form"]["status"], by_id["v.exponents"]["status"], level), ("FAIL", "FAIL", "E"))
+        self.assertEqual(by_id["v.form"]["numbers"]["run_again"], list(range(25)))
+        slope = by_id["v.exponents"]["numbers"]["exponents"]["rho"]["est"]             # from one end of the grid to the other
+        self.assertAlmostEqual(slope, math.log(0.9 / 0.7), places=2)
+        # An upper term: rho has no direction, and the path of n is followed at each rho.
+        by_id, level = self.check(one(claim="upper"), table(lambda n, rho: 0.6 + 0.3 * rho))
+        self.assertEqual((by_id["v.form"]["status"], level), ("PASS", "TL-candidate"))
+        self.assertIn("rho has no direction of growth", by_id["v.form"]["detail"])
+        by_id, _ = self.check(one(claim="upper"), table(lambda n, rho: 0.4 * (n / 10) ** (0.3 if rho == -0.5 else 0)))
+        self.assertIn("rho=-0.5", by_id["v.form"]["detail"])
+        alone = {**one(claim="upper", exponents={}), "params": ["rho"]}                # no other path: nothing to say
+        by_id, level = self.check(alone, [r for r in table(lambda n, rho: 0.6 + 0.3 * rho) if r["n"] == 40])
+        self.assertEqual((by_id["v.form"]["status"], level), ("NOT_APPLICABLE", "TL-candidate"))
+        self.rejects({**one(), "signed": []}, table(), "is listed in signed")
+        self.rejects({**one(), "decreasing": ["rho"]}, table(), "has no direction")
+        self.rejects(one(exponents={"n": -1, "rho": 0}, independent_of=[]), table(), "has no power")
 
     def test_jointly_simulated_term_uses_the_error_of_the_log_ratio(self):
         rows = cells(e=lambda r: 0.05, d_mcse=lambda r: 0.01 * r["bound"])

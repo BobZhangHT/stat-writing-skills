@@ -75,7 +75,7 @@ Common to most statistics journals: author-year citations (natbib), a supplement
 - Verify citation style matches IMS requirements
 - Check that all theorems have complete proofs (main + supplement)
 - Ensure assumptions are precisely stated and discussed
-- Verify rate comparisons with existing literature are explicit
+- Verify that each main result is compared explicitly with the closest existing one
 
 ## Journal of the American Statistical Association (JASA)
 
@@ -559,9 +559,10 @@ Before submission, verify:
 - [ ] Page length, abstract length, anonymity and the statement on AI use follow the Submission Facts of the venue, read again on its live page
 - [ ] All theorems have complete proofs (main + supplement)
 - [ ] Assumptions are stated, labeled, and discussed
-- [ ] Rate comparisons with prior work are explicit
+- [ ] Comparisons with prior work are explicit
 - [ ] Simulation study includes multiple DGPs, sample sizes, and comparison methods
-- [ ] Standard errors from Monte Carlo replications are reported
+- [ ] The number of replications is stated, and the reader can judge the Monte Carlo error of the main comparisons (`stat-evidence-checks.md`)
+- [ ] The six checks of `stat-evidence-checks.md` are answered for every simulation and data section
 - [ ] Real data analysis is present (if venue expects it)
 - [ ] Code/data availability statement is included
 - [ ] Cover letter is prepared (if required)

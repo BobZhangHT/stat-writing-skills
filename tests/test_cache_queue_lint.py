@@ -79,7 +79,7 @@ class LockGateTest(unittest.TestCase):
             self.assertIn("rows_not_gated_before_signoff", ids(HEAD + row("c", purpose, "unverified_extract")))
 
     def test_every_purpose_has_its_floor_at_signoff(self):
-        states = cql.rules.STATE_ORDER
+        states = cql.citation_lock.LEVELS
         for purpose, floor in (("load_bearing", 3), ("benchmark_claim", 3), ("comparative", 3), ("standard_tool", 2),
                                ("technique_inheritance", 2), ("lineage_positioning", 2), ("attribution", 2),
                                ("background_motivation", 1)):
@@ -125,22 +125,21 @@ class LockGateTest(unittest.TestCase):
         for purpose in ("lineage_positioning", "none"):
             later = row("a", purpose, "source_checked", bridge="replaces: benchmark_claim; claim withdrawn")
             self.assertEqual(gate([old, later]), [], purpose)
-        elsewhere = row("b", "lineage_positioning", "source_checked", bridge="replaces: benchmark_claim")
-        self.assertEqual(gate([old, elsewhere]), [("below_floor_high_stakes_row", "a")])
 
-    def test_only_a_directive_of_its_own_retires_a_row(self):
-        old = row("a", "load_bearing", "source_checked")
-        for bridge in ("not-replaces: load_bearing", "nothing here replaces: load_bearing", "replaces: loadbearing",
-                       "replaces: load_bearing or not"):
-            text = HEAD + old + row("a", "none", "source_checked", bridge=bridge)
-            self.assertEqual(gate([old, row("a", "none", "source_checked", bridge=bridge)]),
-                             [("below_floor_high_stakes_row", "a")], bridge)
-            self.assertIn("replaces_without_effect", ids(text), bridge)
+    def test_a_removal_that_removes_nothing_fails_the_gate(self):
+        """The row it means stays in force, whatever its level: the paper has withdrawn it, and the manifest has not."""
+        old = row("a", "load_bearing", "human_signed")
         self.assertEqual(gate([old, row("a", "none", "source_checked", bridge="claim withdrawn; replaces: `load_bearing`")]),
                          [])
-        # A directive with a mistyped site retires nothing, and says so.
-        self.assertIn("replaces_without_effect",
-                      ids(HEAD + old + row("A", "none", "source_checked", bridge="replaces: load_bearing")))
+        for site, bridge in (("a", "not-replaces: load_bearing"), ("a", "nothing here replaces: load_bearing"),
+                             ("a", "replaces: loadbearing"), ("a", "replaces: load_bearing or not"), ("a", "n/a"),
+                             ("A", "replaces: load_bearing"), ("a", "replaces: load_bearin\ufffd")):
+            for signed in (False, True):
+                with self.subTest(site=site, bridge=bridge, signed=signed):
+                    found = gate([old, row(site, "none", "source_checked", bridge=bridge)], signed=signed)
+                    self.assertEqual(set(found), {("unreadable_lock_manifest", None)})
+        elsewhere = row("b", "lineage_positioning", "independently_checked", bridge="replaces: load_bearing")
+        self.assertEqual(gate([old, elsewhere], signed=True), [("unreadable_lock_manifest", None)])
 
 
 class ReadingTest(unittest.TestCase):
@@ -165,6 +164,18 @@ class ReadingTest(unittest.TestCase):
     def test_a_row_with_missing_cells(self):
         cells = self.LOW.strip().split("|")
         self.assertEqual(gate(["|".join(cells[:8]) + "|\n"]), [("unreadable_lock_manifest", None)])
+
+    def test_a_row_without_its_key(self):
+        for later in (row("a", "attribution", "source_checked", reference=""), row("", "attribution", "source_checked"),
+                      row("a", "attribution", "source_checked", reference="paper:x_2009#")):
+            for line in (later, later.strip("|\n ") + "\n"):              # the pipes at the ends are optional
+                with self.subTest(line=line):
+                    self.assertEqual(gate([row("b", "load_bearing", "human_signed"), line]),
+                                     [("unreadable_lock_manifest", None)])
+        gone = row("a", "none", "source_checked", reference="", bridge="replaces: attribution").strip("|\n ")
+        for signed in (False, True):
+            self.assertEqual(gate([row("a", "attribution", "human_signed"), gone + "\n"], signed=signed),
+                             [("unreadable_lock_manifest", None)])
 
     def test_an_unknown_purpose(self):
         self.assertEqual(gate([row("a", "load_bearing, comparative", "human_signed")]),
@@ -194,10 +205,17 @@ class ReadingTest(unittest.TestCase):
         queue = run(text, inbox=("a.draft.md", "b_2001.draft.md", "smith.2024.update.md"))[1]["promotion_queue"]
         self.assertEqual([(e["bibkey"], e["blocking"]) for e in queue][0], ("smith.2024", True))
         self.assertEqual({e["bibkey"] for e in queue if not e["blocking"]}, {"a", "b_2001"})
+        for key, other in (("Smith:2020", "Smith"), ("Smith20+", "Smith20")):
+            text = HEAD + row("a", "load_bearing", "source_checked", reference=f"paper:{key}#thm1")
+            queue = run(text, inbox=("a.draft.md", other + ".draft.md", key + ".draft.md"))[1]["promotion_queue"]
+            self.assertEqual([e["bibkey"] for e in queue if e["blocking"]], [key])
 
     def test_versions(self):
-        self.assertEqual(cql.rules.RULES_VERSION, "1.2.0")
-        self.assertEqual(cql.SCRIPT_VERSION, "1.3.0")
+        self.assertEqual(cql.rules.RULES_VERSION, "1.3.0")
+        self.assertEqual(cql.SCRIPT_VERSION, "1.4.0")
+
+    def test_every_purpose_that_is_read_has_a_floor(self):
+        self.assertEqual(set(cql.citation_lock.PURPOSES), set(cql.rules.SIGNOFF_FLOORS))
 
 
 if __name__ == "__main__":

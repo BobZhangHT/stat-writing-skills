@@ -27,33 +27,30 @@ What the caption should carry instead:
 Example caption pattern:
 ```
 Figure 3. Estimated regression coefficients across n in [200, 500, 2000, 5000].
-Solid lines: proposed estimator; dashed lines: oracle. Shaded bands: 95% Monte
-Carlo intervals across 1000 replications.
+Solid lines: proposed estimator; dashed lines: oracle. Shaded bands: pointwise
+95% Monte Carlo intervals, 1000 replications.
 ```
 
-What the reader should notice, and what follows from it, stand in the paragraph that first cites the figure. JRSS-B asks for this; at another venue a caption may close with one sentence on the takeaway. The figure itself only carries axis labels, legend, and the data.
+What the reader should notice, and what follows from it, stand in the paragraph that first cites the figure. This is the house rule at every venue, and JRSS-B asks for it. The figure itself only carries axis labels, legend, and the data.
 
 ## Caption Discipline
 
-A good figure caption in a statistics paper:
+A caption is short and says only what the figure shows: content, panels, units, uncertainty. It
 
-- Begins with a short noun phrase identifying what is shown
+- Begins with a short noun phrase identifying what is shown, then names the panels
 - States visual encoding by linetype, marker or shading; a color name alone fails in grayscale, and for JASA no caption names a color, not even beside a linetype
-- States uncertainty quantification when applicable
-- Leaves the takeaway to the text (at JRSS-B always; elsewhere at most one closing sentence)
-- Does not depend on the surrounding paragraph for essential meaning
+- Says what a band or bar is: a standard error, a 95% pointwise or simultaneous band, quantiles over replications ("Type of band" in `stat-evidence-checks.md`)
+- Explains every symbol, abbreviation and unit that the figure uses and the legend does not explain
+- Leaves conclusions, comparisons and reasons to the text
 - Avoids forward references to undefined notation
 - Uses the same variable names as the main text
 
-Caption length:
-- Theory/methodology paper simulation figures: 3 to 5 lines
-- Application paper EDA figures: 3 to 6 lines
-- Application paper main analysis figures in §6: 4 to 8 lines (these often act as standalone units)
+Caption length: usually one to three sentences, in every section and paper type. In the 25 journal papers accepted in 2026 (`stat-exemplar-calibration.md`) the median is 35 words for a figure and 16 for a table; one figure caption in ten is longer than 73 words. A long caption usually holds design details or conclusions that belong in the text.
 
 What captions should not contain:
-- The full methodological background
+- The methodological background
 - Citations except when the data source itself is the citation
-- Discussion of why the result matters at length (that goes in the text)
+- What the result means, or why it matters
 
 ### Caption Capitalization and Punctuation
 
@@ -172,6 +169,7 @@ Before drawing anything, name the statistical question the figure must answer. B
 | Is the model well-calibrated? | Calibration plot (predicted vs empirical) with reference line $y=x$ | Show confidence bands or binning bin counts. |
 | What is the structure of the data motivating the model? | EDA figures: scatter with smoother, density, KM curves, spatial map, missingness pattern | See the EDA figures section. |
 | What is the effect estimate with uncertainty? | Coefficient or effect plot with CI bars; for many parameters, a forest plot | Always show uncertainty; ordering reveals or hides structure, so order intentionally. |
+| Where does a curve differ from zero or from another curve? | The estimate, or the estimated difference of the two curves, with a simultaneous band | A pointwise band supports a statement at one point fixed in advance. Which test or band fits which statement: "Type of band" in `stat-evidence-checks.md`. |
 | How does a binary classifier perform under class imbalance? | Precision-recall curve | ROC is acceptable for roughly balanced classes; for severely imbalanced data, PR is the standard. |
 | How does the model's behavior change with a tuning parameter? | Line plot vs the parameter, with confidence bands | Plot the metric the reader cares about, not the loss the optimizer minimizes. |
 | What is the dependence structure among $p$ variables? | Heatmap of the (estimated) covariance, correlation, or partial correlation matrix | Cluster rows and columns if structure exists; otherwise keep original order. |
@@ -193,7 +191,7 @@ The following defaults exist because they kill more figures than they save.
 
 ### Architecture and splash figures
 
-Statistics papers rarely use the architecture-diagram-as-splash-figure style common at NeurIPS and ICML. A method-overview figure is acceptable only when it clarifies the statistical object, the data flow between stages, or the inferential target, and only when the verbal description alone is insufficient. Pastel flat-vector "framework figures" generated by image models are a CV/NLP convention and look like marketing in a Big Four manuscript. Avoid them. If the method genuinely benefits from a diagram, render it with TikZ or a vector drawing tool, use minimal labels, and let the caption carry the explanation.
+Statistics papers rarely use the architecture-diagram-as-splash-figure style common at NeurIPS and ICML. A method-overview figure is acceptable only when it clarifies the statistical object, the data flow between stages, or the inferential target, and only when the verbal description alone is insufficient. Pastel flat-vector "framework figures" generated by image models are a CV/NLP convention and look like marketing in a Big Four manuscript. Avoid them. If the method genuinely benefits from a diagram, render it with TikZ or a vector drawing tool, use minimal labels, name the parts in the caption, and explain them in the text.
 
 When AI image generation is used to draft a figure, read the venue's rule first (Submission Facts and the venue block in `stat-venue-checklists.md`). Most venues ask for disclosure; JASA's publisher does not accept AI-made or AI-altered figures of research results.
 
@@ -222,7 +220,7 @@ Compression:
 
 File naming:
 - `figure1_main_comparison.pdf`
-- `figure2_rate_verification.pdf`
+- `figure2_coverage.pdf`
 - `figure3_application_main.pdf`
 - Avoid spaces, use lowercase, use a number prefix matching the figure number
 
@@ -253,7 +251,7 @@ Common EDA figures and what they reveal:
 Figures in the application section are the paper's centerpiece visuals. Standards:
 
 - Each figure must add insight, not duplicate a table
-- Captions should be self-contained: a reader reading only the figures should follow the analysis
+- Captions follow "Caption Discipline" above; the analysis is in the text, not in the caption
 - Estimates should be shown with uncertainty (CI bands, error bars, posterior intervals)
 - When comparing the proposed method with a domain-standard method, use side-by-side panels or overlays that make the comparison direct
 - Reference figures in the text with a guided tour: `Figure 5 shows ... The notable feature is ... This indicates ...`
@@ -268,7 +266,7 @@ Table formatting:
 - No vertical rules
 - Three-line table style is standard in statistics
 - Significant digits should be consistent within a column
-- Standard errors in parentheses below or beside the estimate
+- Standard errors, where the table prints them, in parentheses below or beside the estimate. How much Monte Carlo error a paper has to show is in `stat-evidence-checks.md`
 - Set the proposed method's row apart by position and a `\midrule`, not by manual bold on the row or its best entries: the manual-bold ban in `stat-style-discipline.md` covers tables, while class-set headers and venue-mandated bold for vectors and matrices are unaffected. An oracle or other infeasible benchmark goes in its own block below a `\midrule`
 - Column headers should be short and unambiguous
 
@@ -304,7 +302,8 @@ Oracle   & 3.89 (0.27) & 1.05 (0.07) & 0.41 (0.03) & 0.08 (0.01) \\
 | Title-case caption | Convert to sentence style with terminal period |
 | Tiny fonts at journal size | Recompute font sizes at final figure size |
 | Tick labels colliding | Reduce tick density or rotate labels 45 degrees |
-| Caption requires the main text | Rewrite to be self-contained |
+| Caption leaves a symbol, a panel, a unit or a band unexplained | Add it in a few words |
+| Caption states a conclusion | Move it to the paragraph that cites the figure |
 | Same color used for multiple methods | Use distinct hues with consistent encoding across all figures |
 | Red and green together | Switch to a colorblind-safe palette |
 | Estimates without uncertainty | Add CI bands, error bars, or posterior intervals |
@@ -322,7 +321,7 @@ Oracle   & 3.89 (0.27) & 1.05 (0.07) & 0.41 (0.03) & 0.08 (0.01) \\
 ## Pre-Submission Figure Checklist
 
 - [ ] No titles inside any figure
-- [ ] Every figure has a self-contained caption
+- [ ] Every caption is short, gives content, panels, units and uncertainty, and draws no conclusion
 - [ ] Captions are sentence-style with terminal period (or venue equivalent)
 - [ ] No title-case captions; no manual bold or italic inside captions
 - [ ] Legends do not overlap data or extend beyond the plot area

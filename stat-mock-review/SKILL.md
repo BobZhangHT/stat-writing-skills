@@ -67,6 +67,7 @@ Issues that would not cause desk reject but would dominate the referee report. E
 Typical major patterns:
 - Assumption set restrictive enough that the result does not engage with the practical regime
 - Simulation evidence that does not verify the assumed regime
+- A finding the reader cannot judge, because the number of tests, the reuse of the same data, the missingness mechanism, failed runs or the type of a band is not stated
 - Application section that does not demonstrate the method's value over existing practice
 - Positioning that overstates the delta against the closest prior work
 - Notation drift between body and supplement
@@ -135,6 +136,8 @@ Read `../stat-shared-references/stat-positioning-and-claims.md`. Extract the pos
 
 Check the paper's central terms with Layer 3 of `../stat-shared-references/stat-notation-audit.md`. Report only demonstrated confusion or misrepresentation, graded by its consequence for understanding or evaluating the contribution; an unfamiliar name is not by itself a concern.
 
+Read each simulation and data section once with the six checks of `../stat-shared-references/stat-evidence-checks.md`, and grade what fails by its consequence. A failed check that could reverse a headline claim belongs in Section 2 or 3; one that a sentence would answer belongs in Section 4. A check that does not apply, or a Monte Carlo error that is plainly small beside the difference it bears on, is not a concern.
+
 For theory and methodology papers, also run the assumption load-bearing audit in `../stat-shared-references/assumption-loadbearing-audit.md` against each load-bearing assumption of the main theorems. Here the tests carry an **AE-consequence** reading, not a proof-severity one: an assumption that pre-empts the paper's sold central difficulty (test T3) or assumes the exact verification target (test T2) is a Section 2 (fatal) or Section 3 (major) concern by centrality, even when the proof itself is correct. A correct theorem that assumes away its own selling point is precisely the concern an AE raises. Do not manufacture this concern for a clean conditional theorem — proof length is not evidence, and absence of a finding is expected.
 
 For every claim that names a specific theorem or rate of a cited paper, resolve it to the project's `papers/<project>/cited_results.lock.md` and the global literature cache. Schema and protocol in `../stat-shared-references/citation-purpose-protocol.md` (gate matrix) and the `literature-cache-protocol.md` router (shipped by `stat-theory-skills`, installed in `~/.claude/skills/stat-shared-references/`). If the cache root does not exist, treat every cited result as unverified at cache level and say so; if the project has no lock manifest, report that instead of running the linter below. A fatal-or-major mock-review concern that depends on a specific theorem requires `independently_checked` verification floor; a lower state demotes the concern to a verification-request pending item rather than a load-bearing finding. Run the floor check mechanically before writing the concerns section: `python3 "$HOME/.claude/skills/stat-shared-references/scripts/cache_queue_lint.py" --lock "papers/<project>/cited_results.lock.md"` — any FAIL row is a submission-readiness problem in its own right and belongs in the report, not only in the rescue plan.
@@ -188,7 +191,7 @@ The rescue plan in Section 7 is the action artifact. Implement the high-recovera
 
 ## Why No Numerical Rating
 
-Conference reviewer simulators output a 1-10 score because conferences aggregate scores across reviewers. Journal editors do not aggregate scores. The decision an AE makes is a verb (desk reject, send out, invite revision), not a number. Producing a `7/10` from this skill would feel familiar to ML readers but would mislead statistics authors about the editorial process. The skill stays in the editorial idiom on purpose.
+Conference reviewer simulators output a 1-10 score because conferences aggregate scores across reviewers. Journal editors do not aggregate scores. The decision an AE makes is a verb (desk reject, send out, invite revision), not a number. Producing a `7/10` from this skill would feel familiar to ML readers but would mislead statistics authors about the editorial process. The skill stays in the editorial idiom on purpose. The 1-10 scores that `stat-paper-plan` and `stat-polishing` ask a reviewer for compare the rounds of one manuscript. They are not a rating and do not enter this report.
 
 ## Output Discipline
 

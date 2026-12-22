@@ -51,7 +51,7 @@ Each of these makes a verifiable claim about prior work. If `Smith 2023` actuall
 
 ## The Workflow
 
-The positioning and claim audits are a single workflow with two outputs: a verified `CLAIM_SUPPORT_MAP.md` and revisions to the underlying `PRIOR_WORK_MATRIX.md` and `TECHNICAL_RISK_REGISTER.md`.
+The positioning and claim audits are a single workflow with two outputs: a verified `CLAIM_SUPPORT_MAP.md` and revisions to the underlying `PRIOR_WORK_MATRIX.md` and `TECHNICAL_RISK_REGISTER.md`, whose columns are in Steps 5.5 and 5.6 of `../stat-paper-plan/SKILL.md`.
 
 ### Step 1: Extract every claim from the front matter
 
@@ -67,7 +67,11 @@ If a comparative claim has no reference frame, that is itself a problem. Either 
 
 ### Step 2: Map each claim to backing artifacts
 
-For each claim, identify which row of `PRIOR_WORK_MATRIX.md` and which row of `TECHNICAL_RISK_REGISTER.md` backs it. If the matrix or register does not contain a backing row, add one.
+The backing follows the type of the claim. Add the row that is missing.
+
+- Positioning: a row of `PRIOR_WORK_MATRIX.md`, and literature that was read.
+- Technical: a row of `TECHNICAL_RISK_REGISTER.md`, or the derivation in the paper.
+- Both: both.
 
 Build the `CLAIM_SUPPORT_MAP.md` table:
 
@@ -92,7 +96,7 @@ Columns:
 - `Backing TR Rows`: rows in `TECHNICAL_RISK_REGISTER.md` this claim depends on.
 - `Literature Support`: specific references and what they actually say (not just citations; one-sentence summary of the relevant claim in each reference).
 - `Verified`: whether the literature support has been read and confirmed, not just cited.
-- `Status`: SUPPORTED, SUPPORTED with qualification, NEEDS WORK, OVERCLAIMED, UNVERIFIED.
+- `Status`: SUPPORTED; SUPPORTED with qualification; NEEDS WORK, when the support has still to be produced (a proof not seen, a simulation not run); OVERCLAIMED, when the claim says more than its support; UNVERIFIED, when the literature has not been checked.
 
 ### Step 3: Literature search for unverified claims
 
@@ -106,7 +110,9 @@ Search strategy:
 3. Check at least three sources: Semantic Scholar, arXiv, and DBLP. For statistics papers, also check MathSciNet when accessible. On arXiv, search the last 24 months by the topic, by the claim itself, and by the authors of the closest papers: a competing result is often a preprint for more than a year before a journal prints it.
 4. Read the abstracts of the top candidates; read the relevant section of any paper whose abstract looks close.
 5. Record what you found in the Literature Support column, with the queries and the date of the search, also when nothing close turned up. For every new paper fetched, write a cache proposal to `~/.claude/literature_cache/inbox/<bibkey>.draft.md` per `cache-verification-states.md` so the next audit benefits from the work. With the cache absent, skip this write-back; the evidence lives in `CLAIM_SUPPORT_MAP.md`.
-6. Update the project's `papers/<project>/cited_results.lock.md` per the ownership protocol (`cited-results-lock-protocol.md`, installed in the same shared directory). With the cache absent, leave the lock untouched, since each row's `Reference` must resolve to a cache entry: keep the sources and locators in `CLAIM_SUPPORT_MAP.md` and report the missing cache verification as an open item in the output. Positioning audit citations typically appear with purpose `benchmark_claim` ("first-to" / "improves on"), `lineage_positioning` ("we extend the line of"), or `comparative` ("we relax their X assumption"). The audit writes new rows; it does not edit existing ones (append-only discipline). If a row at a lower verification level exists for the same citation site, the audit can add a new row at the higher level — the older row remains as historical record.
+6. Write the claim's row in the citation lock (Step 4.5).
+
+**When the search cannot be run**, without network access or because a source cannot be reached, the claim stays `UNVERIFIED`. Weaken it to what the sources at hand support, with a row for the weaker claim, or leave it out; list the searches still to be run, and report the claim as open. Never fill in prior work from memory.
 
 If the search returns no close prior work, the claim "first to" is plausible but still subject to risk. Note in `Status` as SUPPORTED with the qualification "no close prior work identified by [date]" and reduce the strength of language slightly: "to the best of our knowledge" rather than "we are the first to".
 
@@ -142,6 +148,10 @@ Verify every **load-bearing** citation, not a sample. A citation is load-bearing
 
 The `latex_audit.py` citation worklist is the mechanical feeder, not the verifier. It fails on duplicate BibTeX keys (a defect to fix) and emits CANDIDATE preprint and non-standard-year findings (`bib_preprint_check_published`, `bib_year_implausible`). Treat each preprint flag as a venue-upgrade prompt: if the work has since appeared in a journal or proceedings, cite the published version. The script never certifies a citation. Verification of every load-bearing citation is the web-lookup work in Steps 3 and 4, and there is no sampling rate: either the whole load-bearing set is verified, or the unverified claims stay `Status = UNVERIFIED`.
 
+**The citation lock.** Every claim that rests on a cited paper needs a row in force in `papers/<project>/cited_results.lock.md`, with the site of the claim, the reference, and the purpose that the citation serves there: `benchmark_claim` ("first to", "improves on"), `lineage_positioning` ("we extend the line of") or `comparative` ("we relax their X assumption"). This holds also for a claim that was verified long ago and needed no search. A row for the same paper at another site, or for another purpose, does not cover it: a paper recorded as `lineage_positioning` and then used for "weaker assumptions than" needs a `comparative` row at that site. `cache_queue_lint.py` checks the rows that exist and cannot see a missing one, so compare the claims of the map with the rows one by one before relying on its exit code.
+
+The audit writes new rows by the ownership protocol (`cited-results-lock-protocol.md`, installed in the same shared directory) and does not edit existing ones. When a row at a lower verification level exists for the same citation, a new row at the higher level supersedes it, and the older row remains as historical record. With the cache absent, leave the lock untouched, since each row's `Reference` must resolve to a cache entry: keep the sources and locators in `CLAIM_SUPPORT_MAP.md` and report the missing cache verification as an open item in the output.
+
 ### Step 5: For overclaimed claims, draft replacement language
 
 Every OVERCLAIMED claim needs a specific replacement. Options:
@@ -153,13 +163,13 @@ Every OVERCLAIMED claim needs a specific replacement. Options:
 
 For each overclaim, the audit output must include both the original prose and a proposed replacement. Do not leave a "TODO: fix overclaim" comment.
 
-### Step 6: For UNSUPPORTED claims, decide remediation
+### Step 6: For claims without support, decide remediation
 
-A claim can be UNSUPPORTED for three reasons:
+A claim can lack support for three reasons:
 
-1. The supporting work has not been done yet (simulation, real-data analysis, additional theorem). Add to `TECHNICAL_RISK_REGISTER.md` as `Status = OPEN` and downgrade the claim until the work is done.
-2. The supporting literature exists but was not searched. Go back to Step 3.
-3. The claim is actually wrong. Remove it.
+1. The supporting work has not been done yet, or its result has not been seen (simulation, real-data analysis, theorem, proof): `NEEDS WORK`. Add it to `TECHNICAL_RISK_REGISTER.md` as `Status = OPEN` and downgrade the claim until the work is done.
+2. The supporting literature may exist but was not searched: `UNVERIFIED`. Go back to Step 3.
+3. The claim is actually wrong: `OVERCLAIMED`. Remove it.
 
 ### Step 7: Save and link the artifacts
 
@@ -316,8 +326,9 @@ Doing them in reverse usually produces a polished overclaim.
 Before the paper is submitted, the author must sign off on the `CLAIM_SUPPORT_MAP.md`. Sign-off means:
 
 - Every claim with `Type = positioning` has at least one backing PW row and a literature support note.
-- Every claim with `Type = technical` has a backing TR row or a derivation in the paper.
-- No claim has `Status = OVERCLAIMED` or `Status = UNVERIFIED`.
+- Every claim with `Type = technical` has a backing TR row or a derivation in the paper. A claim of both types has both.
+- Every claim is `SUPPORTED` or `SUPPORTED with qualification`.
+- Every claim that rests on a cited paper has its row in the citation lock (Step 4.5). When no cache was available, the map holds the reading behind the claim, and the output lists the missing cache verification as open.
 - All claims with `Status = SUPPORTED with qualification` have the qualification in the prose, not buried elsewhere.
 
 If those conditions fail, do not submit.

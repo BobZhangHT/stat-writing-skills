@@ -32,7 +32,7 @@ The improvement loop uses `/stat-polishing` standards internally to enforce Big 
 - **MAX_IMPROVEMENT_ROUNDS = 2** — Number of review→fix→recompile rounds.
 - **CLAUDE_REVIEWER_MODEL = `opus` (alias, always the latest Opus)** — Claude subagent model for fast internal reviews in each phase.
 - **CODEX_REVIEWER_MODEL = `gpt-6.3-astra`** — External LLM for Codex MCP reviews at `model_reasoning_effort: medium`. Policy: `../stat-shared-references/stat-codex-dialogue.md` (Reviewer Model Policy).
-- **REVIEW_MODE = `both`** — Options: `claude` (fast), `codex` (deep), `both` (Claude every round, Codex on final round). Default `both`. Passed through to plan/write/polish sub-skills.
+- **REVIEW_MODE = `both`** — Options: `claude` (fast), `codex` (deep), `both` (Claude first, Codex in the last round). Default `both`. Passed through to plan/write/polish sub-skills, and followed in Phase 5.
 - **SUPPLEMENT_MODE** — from `stat-paper-write` (venue default or override). `separate_self_contained` compiles the main paper and the supplement as two PDFs; `linked_appendix` compiles the appendix in the form the venue takes, inside the main PDF or as a linked file compiled after it.
 - **AUTO_PROCEED = true** — Auto-continue between phases. Set `false` to pause after each phase.
 - **HUMAN_CHECKPOINT = false** — When `true`, improvement loop pauses after each round's review.
@@ -51,7 +51,7 @@ This pipeline accepts one of:
 2. **`APPLICATION_REPORT.md` + `DATA_DESCRIPTION.md`** (best for application papers) — analysis narrative with dataset description, EDA, scientific findings, validation
 3. **Theorem statements + simulation results** — the skill will help structure a theory/methodology paper
 4. **Dataset + analysis pipeline + scientific findings** — the skill will help structure an application paper
-5. **Existing `PAPER_PLAN.md`** — skip Phase 1, start from Phase 2
+5. **Existing `PAPER_PLAN.md`** — skip Phase 1 and start at the gate of Phase 2, which applies to this plan too
 
 The more detailed the input, the better the output:
 - For theory/methodology: theorem statements, proof outlines, simulation designs, quantitative results
@@ -81,12 +81,13 @@ Invoke `/stat-paper-plan` to create the structural outline:
 - Scaffold citations (statistical + domain literature for application papers)
 - Claude subagent reviews for completeness
 
-**Output:** `PAPER_PLAN.md` with section plan, matrices, figure plan.
+**Output:** `PAPER_PLAN.md` with section plan, matrices, figure plan, and its state.
 
 **Checkpoint (theory/methodology):**
 
 ```
 Paper plan complete:
+- State: [READY / DRAFT: what is missing]
 - Title: [proposed title]
 - Type: [theory/methodology]
 - Venue: [venue]
@@ -103,6 +104,7 @@ Shall I proceed with figure generation?
 
 ```
 Application paper plan complete:
+- State: [READY / DRAFT: what is missing]
 - Title: [proposed title]
 - Type: application
 - Venue: [AOAS/JASA_ACS/Biostatistics/etc.]
@@ -110,7 +112,7 @@ Application paper plan complete:
 - Dataset: [name, size, time period]
 - Statistical challenges identified: [N]
 - Main theorems (light): [1-2 max]
-- Sections: [N] ([list, with §6 Application as centerpiece])
+- Sections: [N] ([list], with the application as the centerpiece)
 - EDA figures planned: [N]
 - Application figures planned: [N]
 - Simulation DGPs (real-data-informed): [N]
@@ -122,6 +124,8 @@ Shall I proceed with figure generation?
 
 ### Phase 2: Figure Generation
 
+**Gate, for a new plan and for one that was supplied.** Hold the files as they are now against the table "Files, Gates and End States" of `/stat-paper-plan`. The `State` line of the plan only sums them up; where the two disagree the files decide, and the line is corrected. Go on only from a READY plan. A DRAFT plan stops the pipeline, also when `AUTO_PROCEED = true`: show what is missing, and ask whether to close it first or to write only the sections that do not depend on it.
+
 Write and run one script per figure, following `../stat-shared-references/stat-figure-design.md`:
 
 - Read figure plan from PAPER_PLAN.md
@@ -131,26 +135,27 @@ Write and run one script per figure, following `../stat-shared-references/stat-f
     - Method comparison (box plots, tables)
     - Coverage probability plots
     - Power curves
-    - Rate comparison tables
+    - A comparison table with prior results, when the plan has one
   - **For application papers** (additionally):
     - EDA figures (data distributions, dependence structure, missingness, time series)
     - Descriptive statistics tables
     - Application main analysis figures (model fits, parameter estimates with CI)
     - Comparison with domain-standard methods
-    - Validation plots (holdout, calibration, CV)
-    - Sensitivity analysis figures
-- Generate LaTeX comparison tables
+    - Plots of the validation planned for the goal (prediction or inference)
+    - A plot of the sensitivity analysis, when the conclusions rest on a modeling choice
+- Generate LaTeX tables of the simulation and data results
 - Create `figures/latex_includes.tex` (and `latex_includes_eda.tex` for application papers)
 
 **Statistics-specific figure requirements:**
 - A rate check plots the error against the rate itself, in the form for its kind of claim (`../stat-shared-references/rate-verification-designs.md`), with the claimed slope or the tolerance drawn in
-- Simulation tables must include standard errors
+- The reader can judge the Monte Carlo error of the main comparisons, and the number, cause and handling of failed runs is recorded (`../stat-shared-references/stat-evidence-checks.md`)
 - Confidence interval coverage plots should include nominal level line
-- Box plots or violin plots for distribution comparison across methods
+- A band is labelled pointwise or simultaneous, and fits the claim made with it ("Type of band" in `stat-evidence-checks.md`)
+- Box plots or strip plots for distribution comparison across methods
 
 **Application-specific figure requirements:**
-- EDA figures must reveal the statistical challenges discussed in §2.4
-- Every figure in §6 (Application) must have a self-contained caption
+- EDA figures must reveal the statistical challenges discussed in the data section
+- Captions in the application section stay as short as elsewhere, and the text says what each figure shows
 - Multi-panel figures should walk the reader through the analysis
 - Use colorblind-safe palettes
 - Provide both PDF (vector) and high-resolution PNG outputs
@@ -163,8 +168,9 @@ Write and run one script per figure, following `../stat-shared-references/stat-f
 Figures complete:
 - Auto-generated: [list]
 - Manual (need your input): [list]
-- Rate verification plots: [Y/N]
-- Rate comparison table: [Y/N]
+- Evidence for a rate: [Y/N, only when a theorem states an exact rate and the text needs it]
+- Monte Carlo error of the main comparisons can be judged: [Y/N]
+- Failed runs: [none / number, cause, handling]
 
 [If manual figures needed]: Please add them to figures/ before I proceed.
 [If all auto]: Shall I proceed with LaTeX writing?
@@ -183,7 +189,7 @@ Invoke `/stat-paper-write` to generate section-by-section LaTeX:
 - Set up venue-specific template (IMS, JASA, Biometrika, COLT, etc.)
 - Write assumption blocks with labels and discussion
 - Write theorem environments with pointers to the proofs (a sketch only for a new idea)
-- Insert rate comparison table
+- Compare each main result with the closest prior one, in the text or in the planned table
 - Write simulation studies with proper DGP specification
 - Write supplement with full proofs
 - Build `references.bib` with verified entries
@@ -196,12 +202,13 @@ Invoke `/stat-paper-write` to generate section-by-section LaTeX:
 
 ```
 LaTeX writing complete:
+- State: [COMPLETE DRAFT / PARTIAL DRAFT: gates that do not hold]
 - Main body sections: [N] written
 - Supplement sections: [N] written
 - Theorems: [N] stated, proofs pointed to; [N] sketches (new ideas only)
 - Theory draft check: theory_polish_check.py exit [0/1]
 - Assumptions: [N] labeled (A1)-(AN)
-- Rate comparison table: YES
+- Main results compared with the closest prior one: [N] of [N], [in the text / in Table X]
 - Citations: [N] unique keys
 - Simulation DGPs: [N]
 
@@ -212,12 +219,13 @@ Shall I proceed with compilation?
 
 ```
 Application paper LaTeX complete:
-- Main body sections: [N] written (§6 Application at [X] pages — centerpiece)
+- State: [COMPLETE DRAFT / PARTIAL DRAFT: gates that do not hold]
+- Main body sections: [N] written (application at [X] pages — centerpiece)
 - Supplement sections: [N] written (proofs in supplement)
-- §2 Data and Background: [X] pages with [N] EDA figures, [N] tables
-- §4 Theory: [1-2] theorems with light discussion
-- §5 Simulations: [N] DGPs (informed by §2 data characteristics)
-- §6 Application: main analysis + comparison + validation + interpretation
+- Data section: [X] pages with [N] EDA figures, [N] tables
+- Theory: [1-2] theorems with light discussion
+- Simulations: [N] DGPs (informed by the data)
+- Application: main analysis + comparison + interpretation; validation in [it / its own section]
 - Comparison methods used: [N] including [N] domain-standard methods
 - Data availability statement: present
 - Code availability statement: present
@@ -255,30 +263,44 @@ Shall I proceed with the improvement loop?
 
 ### Phase 5: Review and Revision with Codex External Dialogue
 
-The improvement loop combines internal Claude review (every round, fast structural fixes) with external Codex MCP dialogue (final round, senior-statistician depth at GPT-6.3-Astra medium).
+The improvement loop has `MAX_IMPROVEMENT_ROUNDS` rounds of review, fix and recompile. The reviewer of each round follows `REVIEW_MODE`:
 
-**The dialogue principle applies in Phase 5.** Codex's review is one senior reader's opinion, not a directive. The loop discusses with Codex until both sides converge on what the draft needs, not applies Codex's feedback wholesale. Read `../stat-shared-references/stat-codex-dialogue.md` before starting Round 2.
+| `REVIEW_MODE` | Rounds before the last | Last round |
+|---|---|---|
+| `both` (default) | internal Claude review: fast structural fixes | Codex dialogue: senior-statistician depth at GPT-6.3-Astra medium |
+| `claude` | internal Claude review | internal Claude review of the revised draft |
+| `codex` | Codex dialogue | the same Codex thread, on the revised draft |
 
-**Default flow when `REVIEW_MODE = both`:**
+**Before the first round**, copy `main.pdf` to `main_round0_original.pdf` (and `supplement/supplement_main.pdf` to `supplement/supplement_round0_original.pdf` when the supplement is its own file).
 
-Round 1 (Claude internal review):
-- Claude subagent reviews the compiled draft.
-- Implements CRITICAL and MAJOR fixes.
-- Recompiles to `main_round1.pdf` (and `supplement_round1.pdf` when the supplement is its own file).
+**Every reviewer answers the same questions**: those of the prompt template below, with the review focus after it. The last round, in every mode, adds the updated `CLAIM_SUPPORT_MAP.md` and `TECHNICAL_RISK_REGISTER.md` with the block "For the Last Pass: Claims and Risks" of `../stat-paper-write/references/review-prompts.md`. An internal review that stands in for a last round gets the same.
 
-Round 2 (Codex external dialogue):
-- Initial Codex MCP review at GPT-6.3-Astra with medium reasoning (see stat-paper-write Step 6 Pass B for the prompt template).
-- For each Codex criticism, decide per `../stat-shared-references/stat-codex-dialogue.md`: accept, push back via `mcp__codex__codex-reply`, or log disagreement.
+**The dialogue principle applies in Phase 5.** Codex's review is one senior reader's opinion, not a directive. The loop discusses with Codex until both sides converge on what the draft needs, not applies Codex's feedback wholesale. Read `../stat-shared-references/stat-codex-dialogue.md` before the first Codex round.
+
+An internal round:
+- A Claude subagent (`subagent_type="general-purpose"`, `model: opus`) reviews the draft with these questions. Give it the current PDFs as well as the sources, so that it sees figures and layout.
+- CRITICAL and MAJOR fixes are applied.
+
+A Codex round:
+- Initial Codex MCP review at GPT-6.3-Astra with medium reasoning, with the prompt template below.
+- For each Codex criticism, decide per `../stat-shared-references/stat-codex-dialogue.md`: accept, push back via `mcp__codex__codex-reply` and decide again on the reply, or log disagreement.
 - Apply accepted criticisms only (not all criticisms).
-- Recompile to `main_round2.pdf` (and `supplement_round2.pdf` when the supplement is its own file).
 
-Optional Round 3 (extended Codex dialogue):
-- For high-stakes submissions, continue `mcp__codex__codex-reply` on the most important remaining issues from Round 2.
+After every round, in this order:
+1. **Reopen the gates that the changes touch.** A revision can alter a claim, a citation or a proof that was already checked. Repeat Step 5.5 of `/stat-paper-write` for the claims, citations and risks concerned, and its Step 2.6 for a proof that changed; a claim whose meaning or boundary moved goes back to the author. What these checks change in the text belongs to the round.
+2. **Build from the text that passed.** Compile and audit as in Phase 4, then copy `main.pdf` to `main_round1.pdf`, `main_round2.pdf` and so on (and the supplement to `supplement/supplement_round1.pdf`, ... when it is its own file). So `main.pdf` is always the last build that succeeded. When the audit, or anything else after 1, changes a source file, a figure, a table or the bibliography, repeat the checks that this change touches and build again before the round is closed.
+3. **Record the round** in `PAPER_IMPROVEMENT_LOG.md`: the reviewer; what the reviewer was given, the text or the PDF, and of which revision (`round0` is the draft before the loop); the verdict (question 1); each issue, and how it was closed. A reviewer who was given the text has seen neither figures nor layout: say so, and check them in the PDF.
+
+The state given in Phase 6 is read from the files after the last round, not from the checkpoint of Phase 3, and no source, figure, table or bibliography is then newer than the PDFs.
+
+**When Codex is unavailable**, its round is `NOT_RUN`: write that with the reason in `PAPER_IMPROVEMENT_LOG.md`, with no revision read and no verdict, and tell the user. A further internal review in its place is worth having and is recorded as internal; it does not count as the Codex round. The paper stays a PARTIAL DRAFT until the round has run or the user drops it. The final report lists every pass over the plan and the draft and every round here, with its reviewer or `NOT_RUN`, and names the last revision that a reviewer from another model family has read.
+
+Optional further round (extended Codex dialogue):
+- For high-stakes submissions, continue `mcp__codex__codex-reply` on the most important issues that remain.
 - The goal is convergence, not unanimity. Stop when both sides agree, when disagreements are documented, or after diminishing returns (typically after 2 to 4 dialogue rounds total).
-- Apply additional accepted criticisms.
-- Recompile to `main_round3.pdf`.
+- Apply additional accepted criticisms, then do what follows every round.
 
-**Codex prompt template for the improvement loop:**
+**Prompt template for the improvement loop** (written as the Codex call; an internal reviewer gets the text of `prompt`):
 
 ```
 mcp__codex__codex:
@@ -289,15 +311,15 @@ mcp__codex__codex:
     You are a senior statistician reviewing this manuscript at the
     standard of [VENUE]. Paper type: [theory/methodology/application].
 
-    Below is the current draft after one round of automated improvement.
+    Below is the text of the current draft, revision [round0 / round1 / ...].
 
     [paste main body and supplement]
 
     Please provide:
     1. Top-line verdict: ready to submit, needs minor revision,
        needs major revision, or fundamental problems?
-    2. Three to five highest-priority remaining issues, with the
-       minimum fix for each
+    2. Three to five highest-priority remaining issues, each with its
+       severity (CRITICAL/MAJOR/MINOR) and the minimum fix
     3. AI-tell audit: count em-dashes, body-prose colons, body-prose
        semicolons, body-prose parentheticals, manual bold or italic in
        body prose, formulaic openings, empty connectives (Importantly,
@@ -307,32 +329,32 @@ mcp__codex__codex:
     4. Main-supplement independence check: any broken cross-references?
        Does each supplement proof name the right main result, without
        restating it or rebuilding the main text's notation?
-    5. Figure design audit: any titles inside figures? Any captions
-       not self-contained?
-    6. Mock referee report at the venue's standard
+    5. Figure design audit, as far as what you were given shows it: any
+       titles inside figures? Any caption that is long, draws a conclusion,
+       or misses content, panels, units or uncertainty?
+    6. [paste the "Prompt Block for Reviews" of stat-evidence-checks.md]
+    7. [in the last round, paste the block "For the Last Pass: Claims and
+       Risks" of ../stat-paper-write/references/review-prompts.md]
+    8. Mock referee report at the venue's standard
 
     Be direct. Senior statisticians prefer hard feedback in a measured
     voice.
 ```
 
-After receiving the review, save the threadId and use `mcp__codex__codex-reply` to dig into the highest-priority items:
+After a Codex call that returned a review, save its `threadId` and use `mcp__codex__codex-reply` to dig into the highest-priority items. An internal review has no thread: continue with the same agent where that is possible, or ask a new one and give it the draft again.
 
 - "Issue 1 is [X]. Please write the specific replacement text for the affected lines."
 - "Please write the mock referee response we should expect at [venue]."
 - "If we cannot run [requested additional simulation] before submission, what is the next-best mitigation in writing?"
-
-**Backward-compatible fallback:**
-
-If Codex MCP is unavailable, both rounds use a Claude subagent that receives only the compiled draft and the review focus below. State in the final report that no reviewer from another model family has read the paper.
 
 **Statistics-specific review focus (passed to reviewer):**
 
 For theory/methodology papers:
 - Theorem precision: are statements self-contained and all conditions listed?
 - Assumption coverage: are all assumptions used and discussed?
-- Rate optimality: is the comparison with prior bounds explicit and fair?
+- Comparison with prior work: is it explicit and fair, and is a claim of optimality backed by a lower bound?
 - Concision: one claim per result, proofs pointed to, no supplement item the main line does not use
-- Simulation rigor: DGP specification, standard errors, rate verification
+- Simulation rigor: DGP specification, and the evidence checks (the "Prompt Block for Reviews" in `../stat-shared-references/stat-evidence-checks.md`)
 - Notation consistency across main body and supplement
 - Measured tone: no overclaiming, proper hedging where needed
 
@@ -340,20 +362,18 @@ For application papers (additionally or instead):
 - Scientific question clarity in the Introduction
 - Data and Background section completeness (EDA, descriptive table, statistical challenges)
 - Methodology scoping appropriately for the problem (not over-generalized)
-- Theory weight in main body (1-2 theorems max; rest in supplement)
+- Theory weight in main body (1-2 theorems max; a further result in the supplement only when the main line uses it or the text announces it)
 - Simulation DGPs informed by real data characteristics
 - Application section depth (multiple sub-analyses, multiple pages, dominant section)
 - Substantive findings clarity and interpretation
 - Comparison with domain-standard methods
-- Validation rigor (holdout, CV, sensitivity)
+- The evidence checks (the "Prompt Block for Reviews" in `../stat-shared-references/stat-evidence-checks.md`), validation that fits the goal among them
 - Practical recommendations in Discussion
 - Data and code availability statements present
 - Reproducibility addressed concretely
 - Dual-audience accessibility (statisticians + domain readers)
-- Self-contained figure captions in §6
+- Short figure captions in the application section, with the reading of each figure in the text
 - Measured tone, no overclaiming of findings
-
-**Two rounds of review → fix → recompile.**
 
 The reviewer prompt should explicitly invoke `/stat-polishing` standards. The polishing checks the reviewer applies in each round include:
 
@@ -361,7 +381,7 @@ The reviewer prompt should explicitly invoke `/stat-polishing` standards. The po
 - AI-template removal (no formulaic openings, no empty connectives, no watchwords, no hedge-stacking, no generic conclusions)
 - COPSS-style scholar voice (confidence without hype, plain verbs, connective restraint, mathematical precision over praise)
 - Paragraph and bullet discipline (2-5 sentence paragraphs, rarely more than 7; bullets only where appropriate)
-- Figure design rules (no titles, self-contained captions, no legend overlap)
+- Figure design rules (no titles, short captions without a conclusion, no legend overlap)
 - Main-supplement consistency with SUPPLEMENT_MODE (no broken cross-references; a separate supplement compiles alone; the supplement assumes the main text)
 
 **Output:** PDFs for comparison + `PAPER_IMPROVEMENT_LOG.md`.
@@ -374,8 +394,8 @@ The reviewer prompt should explicitly invoke `/stat-polishing` standards. The po
 
 After the pipeline completes, the user can invoke `/stat-polishing` directly on specific sections that need deeper refinement than two automated rounds can provide. Common cases:
 
-- The introduction still reads as templated. Run `/stat-polishing` on §1 specifically.
-- The application section narrative does not flow. Run `/stat-polishing` on §6.
+- The introduction still reads as templated. Run `/stat-polishing` on it specifically.
+- The application section narrative does not flow. Run `/stat-polishing` on that section.
 - A theorem statement is precise but its surrounding interpretation is bloated. Run `/stat-polishing` on the relevant subsection.
 - Theorem statements bury their hypotheses, or proofs read machine-written (bullet or `Step k` scaffolding, every standard result re-derived inline). Run `/stat-theory-polish` on the theory section and the supplement.
 - Chinese-to-English drafts that need linguistic polishing beyond what the pipeline applies.
@@ -391,23 +411,24 @@ For **theory/methodology papers**:
 **Venue**: [AOS/JASA/JRSSB/BIOMETRIKA/BERNOULLI/EJS/STATSINICA/COLT/ALT/MSL]
 **Paper type**: [theory/methodology]
 **Date**: [today]
+**State**: [COMPLETE DRAFT / PARTIAL DRAFT], read from the files after the last round
 
 ## Pipeline Summary
 
 | Phase | Status | Output |
 |-------|--------|--------|
-| 1. Paper Plan | Done | PAPER_PLAN.md |
+| 1. Paper Plan | [READY / DRAFT] | PAPER_PLAN.md |
 | 2. Figures | Done | figures/ ([N] auto + [M] manual) |
-| 3. LaTeX Writing | Done | paper/ ([N] sections, [M] citations) |
+| 3. LaTeX Writing | [every section of the plan / these only: ...] | paper/ ([N] sections, [M] citations) |
 | 4. Compilation | Done | paper/main.pdf ([X] pages) + supplement ([Y] pages, its own PDF or inside main.pdf) |
-| 5. Improvement | Done | [score0]/10 → [score2]/10 |
+| 5. Improvement | [Done / NOT_RUN: which round, why] | last verdict: [ready / minor revision / major revision / fundamental problems], on [revision]; [none, if no round ran] |
 
 ## Theory Components
 | Component | Count | Status |
 |-----------|-------|--------|
 | Assumptions | [N] | All labeled and discussed |
 | Theorems | [N] | Proofs pointed to; sketches only for new ideas |
-| Rate comparison table | 1 | Present |
+| Main results compared with the closest prior one | [N] | In the text or in Table [X] |
 | Proofs in supplement | [N] | Complete |
 
 ## Simulation Summary
@@ -416,20 +437,26 @@ For **theory/methodology papers**:
 | [DGP 1] | [sizes] | [methods] | [metrics] |
 | [DGP 2] | [sizes] | [methods] | [metrics] |
 
-## Improvement Scores
-| Round | Score | Key Changes |
-|-------|-------|-------------|
-| Round 0 | X/10 | Baseline |
-| Round 1 | Y/10 | [summary] |
-| Round 2 | Z/10 | [summary] |
+## Reviews
+| Review | Reviewer | Given to the reviewer | Verdict | Key changes |
+|--------|----------|-----------------------|---------|-------------|
+| Plan, one row per pass | [Claude / Codex / NOT_RUN: why] | [first plan / revised plan] | [verdict / not requested] | [summary] |
+| Draft, one row per pass | [Claude / Codex / NOT_RUN: why] | [text / PDF] of the [first draft / revised draft] | [verdict / not requested] | [summary] |
+| Round 1 | [Claude / Codex / NOT_RUN: why] | [text / PDF] of round0 | [verdict] | [summary] |
+| Round 2 | [Claude / Codex / NOT_RUN: why] | [text / PDF] of [round1 / round0, if round 1 did not run] | [verdict] | [summary] |
+
+[A NOT_RUN row stays empty after the reason. "not requested": that pass was not asked for a verdict.]
+
+Last revision read by a reviewer from another model family: [which, as text or PDF / none]. Changed since then: [summary / nothing]
 
 ## Deliverables
-- paper/main.pdf — Final polished paper
+- paper/main.pdf — Final polished paper, built after the last change of its sources
 - paper/supplement/supplement_main.pdf — Proofs and additional results (when the supplement is its own file)
 - paper/main_round0_original.pdf — Before improvement
 - paper/PAPER_IMPROVEMENT_LOG.md — Full review log
 
 ## Remaining Issues (if any)
+- [gates that do not hold: what would close each, who has to act]
 - [items not addressed]
 
 ## Next Steps
@@ -452,36 +479,41 @@ For **application papers**:
 **Scientific question**: [one-line summary]
 **Dataset**: [name, size, time period]
 **Date**: [today]
+**State**: [COMPLETE DRAFT / PARTIAL DRAFT], read from the files after the last round
 
 ## Pipeline Summary
 
 | Phase | Status | Output |
 |-------|--------|--------|
-| 1. Paper Plan | Done | PAPER_PLAN.md |
+| 1. Paper Plan | [READY / DRAFT] | PAPER_PLAN.md |
 | 2. Figures | Done | figures/ ([N] EDA + [M] application + [K] simulation) |
-| 3. LaTeX Writing | Done | paper/ ([N] sections, §6 = [X] pages) |
+| 3. LaTeX Writing | [every section of the plan / these only: ...] | paper/ ([N] sections, application = [X] pages) |
 | 4. Compilation | Done | paper/main.pdf ([X] pages) + supplement ([Y] pages, its own PDF or inside main.pdf) |
-| 5. Improvement | Done | [score0]/10 → [score2]/10 |
+| 5. Improvement | [Done / NOT_RUN: which round, why] | last verdict: [ready / minor revision / major revision / fundamental problems], on [revision]; [none, if no round ran] |
 
 ## Section Length Allocation
 
-| Section | Pages | Status |
-|---------|-------|--------|
-| §1 Introduction | [X] | Done |
-| §2 Data and Background | [X] | [N] EDA figures, [N] tables |
-| §3 Methodology | [X] | Done |
-| §4 Theory (light) | [X] | [1-2] theorems |
-| §5 Simulations | [X] | [N] DGPs informed by §2 |
-| §6 Application | [X] | CENTERPIECE |
-| §7 Discussion | [X] | With practical recommendations |
+One row for each section the paper has, under its own number and title.
 
-## Application Section Components (§6)
+| Section | Pages | Content |
+|---------|-------|---------|
+| [§n Introduction] | [X] | [N] findings previewed |
+| [§n Data] | [X] | [N] EDA figures, [N] tables |
+| [§n Methodology] | [X] | [estimator] |
+| [§n Theory (light)] | [X] | [1-2] theorems |
+| [§n Simulations] | [X] | [N] DGPs informed by the data |
+| [§n Application] | [X] | the longest section |
+| [§n Validation, when it has its own section] | [X] | [kind] |
+| [§n Discussion] | [X] | with practical recommendations |
+
+## Application Section Components
 | Component | Status |
 |-----------|--------|
 | Analysis setup | Done |
 | Main analysis with figures | [N] figures |
 | Comparison with [N] domain-standard methods | Done |
-| Validation (holdout / CV / sensitivity) | Done |
+| Validation: [kind, chosen for the goal before the results], [here / in §n] | Done |
+| Evidence checks (`stat-evidence-checks.md`) | [answered / open: list] |
 | Substantive interpretation | Done |
 
 ## Substantive Findings
@@ -495,20 +527,26 @@ For **application papers**:
 - [ ] Replication script: documented in supplement
 - [ ] Computational environment: documented
 
-## Improvement Scores
-| Round | Score | Key Changes |
-|-------|-------|-------------|
-| Round 0 | X/10 | Baseline |
-| Round 1 | Y/10 | [summary] |
-| Round 2 | Z/10 | [summary] |
+## Reviews
+| Review | Reviewer | Given to the reviewer | Verdict | Key changes |
+|--------|----------|-----------------------|---------|-------------|
+| Plan, one row per pass | [Claude / Codex / NOT_RUN: why] | [first plan / revised plan] | [verdict / not requested] | [summary] |
+| Draft, one row per pass | [Claude / Codex / NOT_RUN: why] | [text / PDF] of the [first draft / revised draft] | [verdict / not requested] | [summary] |
+| Round 1 | [Claude / Codex / NOT_RUN: why] | [text / PDF] of round0 | [verdict] | [summary] |
+| Round 2 | [Claude / Codex / NOT_RUN: why] | [text / PDF] of [round1 / round0, if round 1 did not run] | [verdict] | [summary] |
+
+[A NOT_RUN row stays empty after the reason. "not requested": that pass was not asked for a verdict.]
+
+Last revision read by a reviewer from another model family: [which, as text or PDF / none]. Changed since then: [summary / nothing]
 
 ## Deliverables
-- paper/main.pdf — Final polished application paper
+- paper/main.pdf — Final polished application paper, built after the last change of its sources
 - paper/supplement/supplement_main.pdf — Proofs, additional analyses, software docs (when the supplement is its own file)
 - paper/main_round0_original.pdf — Before improvement
 - paper/PAPER_IMPROVEMENT_LOG.md — Full review log
 
 ## Remaining Issues (if any)
+- [gates that do not hold: what would close each, who has to act]
 - [items not addressed]
 
 ## Next Steps
@@ -531,25 +569,25 @@ For **application papers**:
 - **Compilation must succeed** before entering the improvement loop.
 - **Preserve all PDFs.** User needs round0/round1/round2 for comparison.
 - **Supplement is part of the deliverable** — compile it in the form SUPPLEMENT_MODE requires.
-- **Standard errors are mandatory** for all simulation results.
+- **The reader can judge the evidence** — replications, Monte Carlo error of the main comparisons, failed runs, and the six checks of `../stat-shared-references/stat-evidence-checks.md`.
 - **Measured tone throughout** — statistics papers are more formal than ML conference papers.
 
 ### Theory/methodology rules
 
-- **Rate comparison table is mandatory** for theory papers.
+- **Each main result is compared with the closest prior one** — in the text or in a table, whichever suits the contribution.
 - **Assumptions must be discussed** — not just stated.
 - **Concise theory, one main line** — follow "Concise proofs" and "One main line" in `stat-theory-writing.md`.
 
 ### Application paper rules
 
 - **Application is data-driven** — the entire pipeline must keep the dataset and scientific question central
-- **Dataset details must be available upfront** — for Phase 1 to plan §2 properly, the input should specify the data source, structure, key variables, and EDA findings
-- **Phase 2 must include EDA figures** — these go in §2 and are often the most-viewed visuals in the paper
-- **Simulation DGPs must mirror the real data** — Phase 1 plan must specify how DGPs reflect §2 features
-- **§6 Application section is the centerpiece** — it must be planned and written as the largest section
-- **Theory is light** — at most 1-2 theorems in main body; the pipeline should default to moving deeper theory to supplement
+- **Dataset details must be available upfront** — for Phase 1 to plan the data section properly, the input should specify the data source, structure, key variables, and EDA findings
+- **Phase 2 must include EDA figures** — these go in the data section and are often the most-viewed visuals in the paper
+- **Simulation DGPs must mirror the real data** — Phase 1 plan must specify which features of the data the DGPs reflect
+- **The application is the centerpiece** — it must be planned and written as the largest section
+- **Theory is light** — at most 1-2 theorems in main body; a deeper result goes to the supplement only when the main line uses it or the text announces it
 - **Comparison must include domain-standard methods** — the plan must identify these in Phase 1
-- **Validation is mandatory** — holdout/CV/sensitivity must be planned and executed
+- **Validation is mandatory** — the kind that fits the goal (prediction or inference), planned before the results and carried out
 - **Reproducibility is mandatory** — Phase 3 must produce data and code availability statements; final deliverables should include a working replication path
 - **Lead with findings in abstract and intro** — the pipeline's improvement loop should check that what was discovered is named, not just what method was used
 - **Both audiences served** — the improvement loop reviewer should check accessibility to both statisticians and domain readers
@@ -570,7 +608,7 @@ implement                                ← write code
 | Phase | Duration | Notes |
 |-------|----------|-------|
 | 1. Paper Plan | 5-10 min | Theory planning takes longer |
-| 2. Figures | 5-15 min | Rate plots + sim tables |
+| 2. Figures | 5-15 min | Plots + sim tables |
 | 3. LaTeX Writing | 20-40 min | Supplement adds time |
 | 4. Compilation | 3-5 min | Main + supplement |
 | 5. Improvement | 15-30 min | Statistics-specific review |

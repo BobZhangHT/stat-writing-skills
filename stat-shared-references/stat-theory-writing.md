@@ -8,7 +8,7 @@ Use this reference when writing or reviewing the theoretical components of a sta
 - Before writing the Problem Setup / Model section
 - Before stating theorems and assumptions
 - When organizing proofs between main body and supplement
-- When writing rate comparison tables
+- When deciding whether a comparison table is needed, and what it compares
 - When drafting minimax lower bound arguments
 
 ## Assumption Organization
@@ -202,13 +202,17 @@ $\rho_n \geq C \sqrt{(\log p) / n}$,
 
 Size and power are two claims with different assumptions, so they are two results.
 
-## Rate Comparison Tables
+## Comparison Tables
 
-### Why They Matter
+### When to Use One
 
-Reviewers expect to see how your rate compares with prior work. A comparison table is often the most efficient way to communicate this.
+Every main result is placed against the closest prior one. Often a sentence after the theorem does this.
+A table earns its place when the contribution is easier to see beside several prior results at once, and the
+contribution decides what it compares: rates, assumptions, properties of methods, or concepts. Among the 25
+journal papers accepted in 2026 (`stat-exemplar-calibration.md`), one compares rates in a table and three
+compare assumptions, properties or concepts.
 
-### Template
+### Template for Rates
 
 ```latex
 \begin{table}[t]
@@ -235,6 +239,9 @@ repeats the risk upper bound above: sub-Gaussian noise, and a $\lambda$ that use
 such as "under weaker noise conditions than prior work" goes into the text, once the rows show it.
 
 ### What to Compare
+
+For assumptions or properties, use one column for each and one row for each method, and take every cell from
+the source. For rates, choose the columns among:
 
 - Convergence rate (exact expression)
 - Noise/distribution assumptions
@@ -635,8 +642,10 @@ the main paper" be credited to that theorem); a polish is checked against its sn
 
 ## Remark Patterns
 
-Write no remark by default. Commentary after a result earns its place only when it says what
-the statement cannot; in CFQY it runs one to three sentences of plain prose. An extension is one
+Write no remark by default. A main result gets a short reading in plain prose, one to three
+sentences as in CFQY; any other result gets one only when the reader needs it. Either way the
+sentences say what the statement cannot, and one that repeats it is cut. When the result tells the user which
+setting to choose, one of them says so ("Choice of setting" in `stat-evidence-checks.md`). An extension is one
 sentence in the Discussion unless the author wants it developed, and then it is an announced
 section after the proofs ("One main line"). When a remark does earn its place, the common types
 are:

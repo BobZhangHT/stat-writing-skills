@@ -93,10 +93,12 @@ non-raw Python string turns it into a TAB — this happened twice during one ses
 
 ## Files kept in both repositories
 
-`stat-shared-references/scripts/tex_theorems.py` and `tests/test_tex_theorems.py` are byte-identical in
-stat-theory-skills and stat-writing-skills, because both install into one folder and the scripts of both read
-theorem declarations, restatable statements, proof titles and printed numbers through it. After an edit: put the
-new hash into the test, copy both files to the other repository, and run both test suites.
+Two modules of `stat-shared-references/scripts/` and their tests are byte-identical in stat-theory-skills and
+stat-writing-skills, because both install into one folder and the scripts of both use them. `tex_theorems.py` reads
+theorem declarations, restatable statements, proof titles and printed numbers; `citation_lock.py` reads
+`cited_results.lock.md` and says which of its rows are in force. After an edit: put the new hash into the test
+(`tests/test_tex_theorems.py`, `tests/test_citation_lock.py`), copy the module and its test to the other repository,
+and run both test suites.
 `tests/test_no_personal_paths.py` is kept in both as well: no file may name a folder of one person's computer.
 `tests/test_documents.py` too, each repository with its own `tests/other_repository.txt`: when a document starts or
 stops naming a file of the other repository, the test says which line to change.

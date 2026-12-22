@@ -16,7 +16,9 @@ bound  LHS <= factor * AGG(T_1, ..., T_K)  (AGG = sum or max) on a grid of cells
                   estimate one number, so a visible difference fails at any size.
   upper           the explicit inequality of a term, attained or not, at EVERY cell and without a
                   tolerance. `fit_min` limits the fits only. An attained term is also judged by the
-                  mean ratio of all its cells: an excess too small for one cell can show there.
+                  mean of measured_k / analytic_k over all its cells, equally weighted: an excess too
+                  small for one cell can show there. A ratio of two estimates has a bias, which is
+                  taken off first.
   term ratio      measured_k / analytic_k. An 'attained' term: level (ratio near 1) and form (no
                   drift of the ratio in any path variable). An 'upper' term: no growth of the ratio
                   along the path; it may fall, and it is never reported as matched. Growth below the
@@ -38,7 +40,12 @@ It assigns CHECK results (PASS / FAIL / WARN / NOT_CHECKED / NOT_APPLICABLE), ne
 ledger state. A ledger state is a judgment over all adequacy dimensions. A mechanical PASS
 is a statement about the grid and is not a proof. Intervals treat each cell's MCSE as
 known and inflate by the Birge ratio; for a final claim, confirm with replicate-level
-bootstrap.
+bootstrap. A FAIL from estimated errors is confirmed by new runs of the cells listed in its
+`run_again`: with many cells the limits reach into the tails, where the normal law fails for a
+skewed loss. An error of 0 is accepted only in the columns of `true_zeros`: replicates that all
+gave the same value do not show how large the error is. Such an exact value is compared as it is,
+and enters the fits as if its relative error were 1% (a tenth of the ratio tolerance, if that is
+smaller).
 
 Pure Python, no dependencies. Reuses the special functions in stat_consistency.py.
 
@@ -72,6 +79,12 @@ SPEC.json (paths relative to the spec file; unknown keys are rejected, a key tha
                                  # too loose for TL
   "fit_min": {"n": 400},         # optional: fit term diagnostics on cells with n >= 400
   "decreasing": [],              # path variables that go to 0 along the path (a bandwidth)
+  "signed": [],                  # path variables that can be 0 or negative (a correlation). They enter the
+                                 # fits as they are and not as logs, with the range of the grid as the unit:
+                                 # a slope is the change from one end to the other. They have no power
+                                 # (independent_of or form_only) and no direction of growth
+  "true_zeros": [],              # error columns in which a 0 is true: the value is computed and not
+                                 # simulated, or an identity holds in every replicate
   "envelope": {"lhs": "mse", "lhs_mcse": "mse_mcse", "rhs": "bound",
                "rhs_mcse": "bound_mcse"},   # optional: RHS simulated in its own runs; or
                                  # "diff_mcse": replicate-level MCSE of LHS - RHS (same replicates)
@@ -82,9 +95,11 @@ SPEC.json (paths relative to the spec file; unknown keys are rejected, a key tha
                                  # with it: "lhs_diff_mcse": "diff_mcse", the column with the
                                  # replicate-level MCSE of LHS - AGG(components)
   "terms": [                     # names unique, [A-Za-z0-9_-]+
-    {"name": "variance", "analytic": "T1", "analytic_exact": true,   # or "analytic_mcse": col, an error
-                                 # independent of the measured one, or "log_ratio_mcse": col, the
-                                 # replicate-level MCSE of log(measured/analytic) for a joint simulation
+    {"name": "variance", "analytic": "T1", "analytic_exact": true,   # or "analytic_mcse": col, its own error;
+                                 # when both are simulated on the same replicates, also "log_ratio_mcse":
+                                 # col, the replicate-level MCSE of log(measured/analytic). It is not read
+                                 # where one of the two is 0: such a cell is compared as a difference,
+                                 # which needs the analytic_mcse
      "measured": "var", "measured_mcse": "var_mcse",
      "claim": "attained",        # attained | upper
      "constant": "explicit",     # explicit | implicit  (implicit constants are only estimated)
@@ -110,7 +125,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import stat_consistency as sc  # noqa: E402
 
-SCRIPT_VERSION = "2.1.0"
+SCRIPT_VERSION = "2.2.0"
 
 PASS, FAIL, WARN, NOT_CHECKED, NA = "PASS", "FAIL", "WARN", "NOT_CHECKED", "NOT_APPLICABLE"
 _RANK = {PASS: 0, NA: 0, WARN: 1, NOT_CHECKED: 1, FAIL: 2}
@@ -367,6 +382,7 @@ def check_envelope(rows, spec):
                 uncertified.append({"cell": i, "lhs": l, "upper": l + z * m, "rhs": r})
         nums.update(violations_shown=shown, not_certified=uncertified)
         if shown:
+            nums["run_again"] = [x["cell"] for x in shown]
             out.append(_r("envelope", FAIL, f"inequality violated beyond MC error at {len(shown)} of "
                           f"{n} cells (lower limit above RHS). Run the CONTRADICTED protocol and check "
                           "the strictness of the stated condition before concluding anything about "
@@ -422,7 +438,7 @@ def _reconciled(cid, what, basis, tol, found):
                WARN: f"undecided at {len(cells)} cells whether {what} within {tol:g} ({basis}; reason code: "
                      "precision)",
                FAIL: f"not true that {what} within {tol:g}: excluded at {len(cells)} cells ({basis})"}[worst],
-              cells=cells[:10], exact_equality_rejected=unequal[:10])
+              cells=cells, exact_equality_rejected=unequal, **({"run_again": cells} if worst == FAIL else {}))
 
 
 def _reconcile_rhs(rows, spec):
@@ -439,11 +455,11 @@ def _reconcile_rhs(rows, spec):
             "rhs_diff_mcse" if simulated else ""), cells=[])
     if not given and not simulated:
         return _r("reconcile.rhs", FAIL, f"not true that {what} ({len(bad)} cells): the listed terms are not the stated "
-                  "bound", cells=bad[:10])
+                  "bound", cells=bad)
     if not given and (env.get("diff_mcse") or _undeclared(spec)):
         return _r("reconcile.rhs", NOT_CHECKED, f"not numerically true that {what} ({len(bad)} cells), and the error of "
                   "the difference is not identified: give rhs_diff_mcse, the MCSE of RHS - factor * AGG(terms)",
-                  cells=bad[:10])
+                  cells=bad)
     zero = [0.0] * len(rows)
     own = [fac * v for v in own] if own else zero
     err = _col(rows, env["rhs_mcse"]) if env.get("rhs_mcse") else zero
@@ -461,7 +477,7 @@ def _reconcile_rhs(rows, spec):
     if found[2]:
         return _r("reconcile.rhs", FAIL, f"not true that {what}: excluded at {len(found[2])} cells by the Monte Carlo error "
                   "of the difference. Both estimate one number, so a formula, a factor or a declared error is wrong",
-                  cells=found[2][:10])
+                  cells=found[2], run_again=found[2])
     if not size_sd:
         return _r("reconcile.rhs", NOT_CHECKED, "the tolerance is a share of the RHS, whose own error is not identified: "
                   "give rhs_mcse, or lhs_mcse besides diff_mcse")
@@ -514,7 +530,7 @@ def check_reconcile(rows, spec):
                          f"LHS != sum(measured components) at {len(bad)} cells (declared an exact identity on "
                          f"shared replicates){hint}" if bad else
                          "measured components reconstruct the LHS at every cell (exact identity on shared "
-                         "replicates)", cells=bad[:10])]
+                         "replicates)", cells=bad)]
     return out + [_r("reconcile.lhs", NOT_CHECKED,
                      "LHS reconciliation needs lhs_identity (exact additive split on the "
                      "same replicates) or lhs_diff_mcse (replicate-level MCSE of the "
@@ -530,7 +546,9 @@ def check_term_inequality(rows, spec, term, window):
     a cell outside the fits needs a certificate, at 1 + the ratio tolerance. Its cells are also judged
     together, whether or not they enter the fits: the mean ratio has the other half of the level. When no
     cell lies above its value, the mean does not either, so a large mean shows an excess that no single cell
-    shows. The cells are taken as independent, as in the fits.
+    shows. The cells are taken as independent, as in the fits, and count equally, the exact ones too: a weight
+    from the estimated error is tied to the estimate, and for a loss with a long left tail it lifts the mean
+    above a true bound.
     """
     name, n = term["name"], len(rows)
     upper = term.get("claim", "attained") == "upper"
@@ -544,10 +562,15 @@ def check_term_inequality(rows, spec, term, window):
     rounding = [1e-9 * a + (0.0 if s else 1e-15 * abs(v)) for a, s, v in zip(ana, mse, _listed(rows, spec))]
 
     def excess(i, c):
-        """(measured - c * stated, its standard error), as a log ratio for a joint simulation."""
-        if not paired or ana[i] == 0:
-            return meas[i] - c * ana[i] - rounding[i], math.hypot(mse[i], c * a_mse[i])
-        return (math.log(meas[i] / (c * ana[i])) - 1e-9, paired[i]) if meas[i] > 0 else (0.0, 1.0)    # undecided
+        """(measured - c * stated, its standard error), as a log ratio for a joint simulation. A value of 0 has no
+        logarithm. The difference then has at most the sum of the two errors, and is undecided when that of the stated
+        value is not given: a simulated 0 may be the value of a rare event that no replicate has met."""
+        if paired and ana[i] and meas[i] > 0:
+            return math.log(meas[i] / (c * ana[i])) - 1e-9, paired[i]
+        if paired and not term.get("analytic_mcse"):
+            return 0.0, 1.0
+        u, v = mse[i], c * a_mse[i]
+        return meas[i] - c * ana[i] - rounding[i], u + v if paired else math.hypot(u, v)
 
     shown, undecided = [], []
     for i in range(n):
@@ -560,18 +583,30 @@ def check_term_inequality(rows, spec, term, window):
                 undecided.append(i)
     ratios = sorted(m / a for m, a in zip(meas, ana) if a > 0) or [float("nan")]
     limit = "its stated value" if upper else f"{cap:g} times its stated value"
-    together = None
+
+    def ratio(i):
+        """(measured/stated of cell i, its standard error). Where the stated value is an estimate too, the bias of the ratio
+        r is taken off, to second order r v^2 - c. Here u and v are the errors of the two and c is their covariance,
+        relative to the stated value: 0 for separate runs, and in a joint simulation known from the error s of log r.
+        Without v the largest possible bias is taken, as the relative errors of the two differ by at most s."""
+        r, u, v = meas[i] / ana[i], mse[i] / ana[i], a_mse[i] / ana[i]
+        if not paired or r <= 0:
+            return r * (1 - v * v), math.hypot(u, r * v)
+        s = paired[i]
+        c = max(-u * v, min(u * v, (u * u / r + r * (v * v - s * s)) / 2))
+        return r - (r * v * v - c if term.get("analytic_mcse") else u * s + r * s * s), r * s
+
+    together, again = None, shown
     if not upper and not shown:
-        rel = [(x / u, s / u) for i in range(n) if ana[i] > 0                 # relative excess, and its standard error
-               for (x, s), u in [(excess(i, 1.0), 1.0 if paired else ana[i])] if s > 0]
-        if rel:
-            info = sum(1 / s ** 2 for _, s in rel)
-            mean = sum(x / s ** 2 for x, s in rel) / info
-            low = mean - z_one_sided(spec.get("alpha", 0.05) / 2) / math.sqrt(info)
-            if low > 0:
-                together = (f"no single cell shows it, all cells together do (mean excess {mean:.3g} of the stated value, "
-                            f"lower limit {low:.3g})")
-    status = FAIL if shown or together else WARN if undecided else PASS if upper or len(window) < n else NA
+        use = [i for i in range(n) if ana[i] > 0]
+        if use:
+            all_of = [ratio(i) for i in use]
+            mean = sum(r - rounding[i] / ana[i] for (r, _), i in zip(all_of, use)) / len(use)
+            low = mean - z_one_sided(spec.get("alpha", 0.05) / 2) * math.hypot(*(s for _, s in all_of)) / len(use)
+            if low > 1:
+                together, again, undecided = (f"no single cell shows it, all {len(use)} cells together do (mean ratio {mean:.4g}, "
+                                              f"lower limit {low:.4g})"), use, []
+    status = FAIL if again else WARN if undecided else PASS if upper or len(window) < n else NA
     return _t(name, "upper", status,
               {FAIL: "measured term above its stated value" + (
                          f": {together}" if together else f" beyond MC error at {len(shown)} of {n} cells")
@@ -584,7 +619,7 @@ def check_term_inequality(rows, spec, term, window):
                NA: "no single cell shows a measured term above its stated value; every cell enters the fits, which "
                    "decide"}[status],
               cells=[{"cell": i, **{p: float(rows[i][p]) for p in spec["params"]}, "measured": meas[i],
-                      "stated": ana[i]} for i in (shown or undecided)[:10]])
+                      "stated": ana[i]} for i in shown or undecided], **({"run_again": again} if again else {}))
 
 
 def check_term(rows, spec, term):
@@ -599,6 +634,13 @@ def check_term(rows, spec, term):
     sub = [rows[i] for i in keep]
     n = len(sub)
     out = [] if implicit else [check_term_inequality(rows, spec, term, set(keep))]
+
+    def fitted(some):
+        """The results of the fits. All of their cells show a difference together, so all of them are run again."""
+        for c in some:
+            if c["status"] == FAIL:
+                c["numbers"].setdefault("run_again", keep)              # `upper` names its own cells
+        return some
     if fit_min or off:
         why = ([f"fit_min={fit_min}"] if fit_min else []) + ([f"a stated value of 0 at {len(off)} cells"] if off else [])
         out.append(_t(name, "fit_window", PASS if n else NOT_CHECKED,
@@ -608,20 +650,17 @@ def check_term(rows, spec, term):
     if any(m <= 0 for m in meas):
         return out + [_t(name, "positivity", NOT_CHECKED if upper else FAIL,
                          "the fits need positive measured values wherever the analytic term is positive")]
-    exact = [i for i, s in enumerate(mse) if s == 0]
-    if term.get("log_ratio_mcse"):
-        exact = sorted({*exact, *(i for i, s in enumerate(_col(sub, term["log_ratio_mcse"])) if s == 0)})
-    if exact:
-        ratio = sorted(meas[i] / ana[i] for i in exact)
-        return out + [_t(name, "fit", NOT_CHECKED, f"{len(exact)} of the {n} cells in the fits have no Monte Carlo error "
-                         f"(measured/analytic between {ratio[0]:.6g} and {ratio[-1]:.6g} there), and a weighted fit needs one. "
-                         "Compare values computed without simulation with the stated ones directly, and keep the fits to "
-                         "the simulated cells (fit_min)", cells=[keep[i] for i in exact[:10]])]
+    # A weighted fit needs an error. A value without one counts as known to 1%: a departure from the formula that does
+    # not matter for the band is then no lack of fit.
+    exact, nominal = [i for i, s in enumerate(mse) if s == 0], min(0.01, rtol / 10)
+    mse = [s or nominal * m for s, m in zip(mse, meas)]
 
     # analytic uncertainty
     a_mse = paired = None
     if term.get("log_ratio_mcse"):
         paired = _col(sub, term["log_ratio_mcse"])
+        exact = [i for i in range(n) if i in exact or paired[i] == 0]
+        paired = [s or nominal for s in paired]
         out.append(_t(name, "analytic", PASS, "error of the log ratio given at replicate level "
                       "(log_ratio_mcse), covariance of the two terms included"))
     elif term.get("analytic_mcse"):
@@ -636,7 +675,7 @@ def check_term(rows, spec, term):
                       "TL cannot pass"))
 
     # path variables: one that is constant on the grid cannot be fitted, and its effect stays untested
-    logs = {p: [math.log(float(r[p])) for r in sub] for p in params}
+    logs = _axes(spec, sub)
     fit_params = [p for p in params if n and max(logs[p]) - min(logs[p]) > 1e-9]
     constant = [p for p in params if p not in fit_params]
     untested = [p for p in constant if p not in term.get("independent_of", [])]
@@ -666,19 +705,23 @@ def check_term(rows, spec, term):
     # lack of fit is reported on its own and is never absorbed silently
     p_fit = sc.p_from_chi2(rss, df) if df > 0 else 1.0
     crooked = p_fit < 0.01
+    ratio = sorted(meas[i] / ana[i] for i in exact)
+    known = (f"; {len(exact)} of the {n} cells have no Monte Carlo error, measured/analytic lies between {ratio[0]:.6g} and "
+             f"{ratio[-1]:.6g} there, and they enter the fits with a relative error of {nominal:g}") if exact else ""
     out.append(_t(name, "fit", WARN if crooked else PASS,
                   ("residual scatter of the log ratio exceeds the stated MCSE (lack of fit, "
                    f"reduced chi-square {chi2r:.2f}); " +
                    ("the growth check below judges the outer half of every arm" if upper else
                     "the intervals below are inflated, so a PASS is less credible and the term's form "
                     "should be re-examined") if crooked else
-                   "residual scatter consistent with stated MCSE"), reduced_chi2=chi2r, p_lack_of_fit=p_fit))
+                   "residual scatter consistent with stated MCSE") + known, reduced_chi2=chi2r, p_lack_of_fit=p_fit))
 
     # form. Attained: no drift of the ratio in any path variable (equivalence to 0 within the slope
     # tolerance). Upper: no growth of the ratio along the path; a falling ratio agrees with a bound.
     drift, st = {}, []
     if upper:
-        out.append(_growth(name, spec, logs, fit_params, untested, ratio_fit, (beta, cov, df), crooked, stol))
+        shown_as = {p: dict(zip(logs[p], _col(sub, p))) for p in params}
+        out.append(_growth(name, spec, logs, fit_params, untested, ratio_fit, (beta, cov, df), crooked, stol, shown_as))
     else:
         tq_c = t_quantile_two_sided(alpha / len(fit_params), df)          # simultaneous slopes
         for j, p in enumerate(fit_params, start=1):
@@ -716,30 +759,42 @@ def check_term(rows, spec, term):
                        FAIL: f"ratio {centre['est']:.4g} [{centre['lo']:.4g}, {centre['hi']:.4g}] "
                              f"entirely outside a factor 1+{rtol:g} of 1: constant or form is off"}[s],
                       centre_ratio=centre))
-    return out + [_exponents(name, spec, term, logs, fit_params, meas, mse, etol)]
+    return fitted(out + [_exponents(name, spec, term, logs, fit_params, meas, mse, etol)])
+
+
+def _axes(spec, rows):
+    """{path variable: its coordinate in the fits, for every cell}: the log, or for a signed variable its place on the
+    grid, 0 at the lower end and 1 at the upper one."""
+    out = {}
+    for p in spec["params"]:
+        x = _col(rows, p)
+        lo, size = min(x, default=0.0), max(x, default=0.0) - min(x, default=0.0) or 1.0
+        out[p] = [(v - lo) / size for v in x] if p in spec.get("signed", []) else [math.log(v) for v in x]
+    return out
 
 
 _UNTESTED = ("the form in {} is untested: it does not vary on this grid (reason code: grid). Vary it, or list "
              "it in independent_of when the bound anatomy says that the term does not depend on it")
 
 
-def _growth(name, spec, logs, fit_params, untested, ratio_fit, whole, crooked, stol):
+def _growth(name, spec, logs, fit_params, untested, ratio_fit, whole, crooked, stol, shown_as):
     """One-sided form check of an upper term: does measured/analytic grow along a path?
 
-    A path variable increases unless it is listed in `decreasing`. When one straight line does not fit the
-    log ratio, every arm is judged by itself: the cells that differ in one path variable only, in the outer
-    half of their path. An arm that follows no line either is judged by the slopes between its neighbouring
-    cells. Growth on one arm is then not averaged away, a ratio that falls and then rises is seen, and one
-    that rises and then levels off below the stated value passes. Growth never fails a term. The inequality
-    is judged cell by cell (`upper`), and a valid bound can have a ratio that rises towards 1.
+    A path variable increases unless it is listed in `decreasing`. A signed one has no direction and is left to
+    the inequality; the other paths are followed at each of its values. When one straight line does not fit
+    the log ratio, every arm is judged by itself: the cells that differ in one path variable only, in the
+    outer half of their path. An arm that follows no line either is judged by the slopes between its
+    neighbouring cells. Growth on one arm is then not averaged away, a ratio that falls and then rises is
+    seen, and one that rises and then levels off below the stated value passes. Growth never fails a term.
+    The inequality is judged cell by cell (`upper`), and a valid bound can have a ratio that rises towards 1.
     """
-    alpha, falling = spec.get("alpha", 0.05), spec.get("decreasing", [])
+    alpha, falling, signed = spec.get("alpha", 0.05), spec.get("decreasing", []), spec.get("signed", [])
     if not crooked:
         beta, cov, df = whole
-        lines, no_arm = [(p, p, beta[j], cov[j][j]) for j, p in enumerate(fit_params, start=1)], []
-        crit = t_quantile_two_sided(min(1.0, 2 * alpha / len(lines)), df)                # one-sided limits
+        lines, no_arm = [(p, p, beta[j], cov[j][j]) for j, p in enumerate(fit_params, start=1) if p not in signed], []
+        crit = t_quantile_two_sided(min(1.0, 2 * alpha / max(1, len(lines))), df)        # one-sided limits
     else:
-        lines, no_arm = _arm_slopes(logs, fit_params, falling, ratio_fit)
+        lines, no_arm = _arm_slopes(logs, [p for p in fit_params if p not in signed], falling, ratio_fit, shown_as)
         crit = z_one_sided(alpha / max(1, len(lines)))                 # the declared errors, simultaneous over all slopes
     slopes, grows, unsure = {}, [], []
     for label, p, slope, var in lines:
@@ -757,12 +812,15 @@ def _growth(name, spec, logs, fit_params, untested, ratio_fit, whole, crooked, s
         + ([f"growth of measured/analytic cannot be judged for {some(no_arm)}: one line does not fit all cells, and no two "
             "cells differ in that variable only (reason code: grid)"] if no_arm else []) \
         + ([_UNTESTED.format(", ".join(untested))] if untested else [])
-    return _t(name, "form", WARN if grows or unsure or no_arm else NOT_CHECKED if untested else PASS, "; ".join(said) or
-              f"ratio measured/analytic does not grow by more than slope {stol} along any "
-              + ("arm (outer half)" if crooked else "path") + "; an upper term is not a matched one", growth_slopes=slopes)
+    aside = [p for p in fit_params if p in signed]
+    held = f"ratio measured/analytic does not grow by more than slope {stol} along any " + (
+        "arm (outer half)" if crooked else "path") + "; an upper term is not a matched one"
+    return _t(name, "form", WARN if grows or unsure or no_arm else NOT_CHECKED if untested else PASS if lines else NA,
+              "; ".join((said or [held] * bool(lines)) + ([f"{', '.join(aside)} has no direction of growth, so only the "
+                                                          "inequality judges its cells"] if aside else [])), growth_slopes=slopes)
 
 
-def _arm_slopes(logs, fit_params, falling, ratio_fit):
+def _arm_slopes(logs, fit_params, falling, ratio_fit, shown_as):
     """([(label, variable, slope of the log ratio, its variance)], variables without an arm).
 
     One slope for the outer half of every arm, or one per pair of neighbouring values where the arm follows no
@@ -777,7 +835,7 @@ def _arm_slopes(logs, fit_params, falling, ratio_fit):
         for at, cells in arms.items():
             path = sorted(cells, reverse=p in falling)
             outer = path[min(len(path) // 2, len(path) - 2):]
-            label = p + (" at (" + ", ".join(f"{q}={math.exp(v):g}" for q, v in zip(others, at)) + ")" if at else "")
+            label = p + (" at (" + ", ".join(f"{q}={shown_as[q][v]:g}" for q, v in zip(others, at)) + ")" if at else "")
 
             def slope(values):
                 beta, cov, df, chi2r, rss = ratio_fit([i for v in values for i in cells[v]], [p])
@@ -787,7 +845,7 @@ def _arm_slopes(logs, fit_params, falling, ratio_fit):
                 if p_fit >= 0.01:
                     out.append((label, p, b, var))
                 else:
-                    out += [(f"{label} from {math.exp(u):g} to {math.exp(v):g}", p, *slope((u, v))[:2])
+                    out += [(f"{label} from {shown_as[p][u]:g} to {shown_as[p][v]:g}", p, *slope((u, v))[:2])
                             for u, v in zip(outer, outer[1:])]
             except ValueError:                                         # two values that cannot be told apart
                 continue
@@ -948,7 +1006,7 @@ def check_match_level(checks, spec):
     for t in spec.get("terms", []):
         n, implicit = t["name"], t.get("constant", "explicit") == "implicit"
         upper = t.get("claim", "attained") == "upper"
-        need = [("analytic", (PASS,)), ("form", (PASS,))]
+        need = [("analytic", (PASS,)), ("form", (PASS, NA) if upper else (PASS,))]         # NA: no path has a direction
         if upper:
             need.append(("upper", (PASS,)))
         else:
@@ -996,7 +1054,7 @@ def check_match_level(checks, spec):
 
 
 _SPEC_KEYS = {"csv", "params", "alpha", "required_level", "inequality", "aggregator", "rhs_factor",
-              "tolerances", "min_share", "isolation_ratio", "min_tightness", "fit_min", "decreasing",
+              "tolerances", "min_share", "isolation_ratio", "min_tightness", "fit_min", "decreasing", "signed", "true_zeros",
               "envelope", "rhs_diff_mcse", "lhs_additive", "lhs_identity", "lhs_diff_mcse", "terms",
               "exceedance"}
 _TERM_KEYS = {"name", "analytic", "analytic_exact", "analytic_mcse", "measured", "measured_mcse",
@@ -1031,9 +1089,9 @@ def validate(spec, rows):
             if k in obj and not (isinstance(obj[k], str) and obj[k]):
                 bad(f"{where}: {k} must be the name of a column")
 
-    def subset(where, value, of):
+    def subset(where, value, of, what="path variables from params"):
         if not isinstance(value, list) or any(v not in of for v in value) or len(set(value)) != len(value):
-            bad(f"{where} must be a list of different path variables from params")
+            bad(f"{where} must be a list of different {what}")
 
     keys("the spec", spec, _SPEC_KEYS)
     if not isinstance(spec.get("params", []), list) or not all(isinstance(p, str) for p in spec.get("params", [])):
@@ -1045,6 +1103,10 @@ def validate(spec, rows):
     if spec.get("inequality", "expectation") not in ("expectation", "probability", "both"):
         bad("inequality must be expectation|probability|both")
     subset("decreasing", spec.get("decreasing", []), spec.get("params", []))
+    signed = spec.get("signed", [])
+    subset("signed", signed, spec.get("params", []))
+    if set(signed) & set(spec.get("decreasing", [])):
+        bad("a signed path variable has no direction, so it cannot be listed in decreasing as well")
     columns("the spec", spec, ("lhs_diff_mcse", "rhs_diff_mcse"))
     for key in ("tolerances", "fit_min"):
         if not isinstance(spec.get(key, {}), dict):
@@ -1102,8 +1164,7 @@ def validate(spec, rows):
                 "give diff_mcse or rhs_mcse in envelope, or the term's analytic_mcse")
         if env.get("rhs_mcse") and env.get("diff_mcse"):
             bad("give rhs_mcse (separate runs) or diff_mcse (same replicates), not both")
-        errs = [env[k] for k in ("lhs_mcse", "rhs_mcse", "diff_mcse") if env.get(k)]
-        cols += [env["lhs"], env["rhs"], *errs]
+        cols += [env["lhs"], env["rhs"], *(env[k] for k in ("lhs_mcse", "rhs_mcse", "diff_mcse") if env.get(k))]
     cols += [spec[k] for k in ("lhs_diff_mcse", "rhs_diff_mcse") if spec.get(k)]
     for t in terms:
         if not isinstance(t.get("analytic_exact", False), bool):
@@ -1135,6 +1196,9 @@ def validate(spec, rows):
                 bad(f"term {t['name']}: exponent key '{p}' is not in params")
             if not finite(v):
                 bad(f"term {t['name']}: exponent for '{p}' must be finite")
+            if p in signed:
+                bad(f"term {t['name']}: the signed path variable '{p}' has no power: list it in independent_of, or give its "
+                    "form in form_only")
         cols += [t["analytic"], t["measured"], t["measured_mcse"]]
         cols += [t[k] for k in ("analytic_mcse", "log_ratio_mcse") if t.get(k)]
     ex = spec.get("exceedance")
@@ -1144,27 +1208,60 @@ def validate(spec, rows):
         if not (finite(ex["delta"]) and 0 < ex["delta"] < 1):
             bad("exceedance.delta must lie in (0,1)")
         cols += [ex["count"], ex["B"]]
+    for t in terms:
+        _col(rows, t["measured"]), _col(rows, t["analytic"])
+    rows = _in_use(rows, spec)
     for c in cols:
         vals = _col(rows, c)
         if any(not math.isfinite(v) for v in vals):
             bad(f"column '{c}' contains NaN or infinite values")
     for t in terms:
-        stated = _col(rows, t["analytic"])
-        if any(v < 0 for v in stated):
+        if any(v < 0 for v in _col(rows, t["analytic"])):
             bad(f"column '{t['analytic']}' must be non-negative: it holds a term of a bound")
-        for k in ("measured_mcse", "log_ratio_mcse", "analytic_mcse"):
-            if t.get(k) and any(v < 0 for v in _col(rows, t[k])):
-                bad(f"column '{t[k]}' must be non-negative")
-    for c in (errs if env else ()):
+    subset("true_zeros", spec.get("true_zeros", []), [c for c, _ in _errors(spec)], "error columns that the spec names")
+    for c, of in _errors(spec):
         if any(v < 0 for v in _col(rows, c)):
             bad(f"column '{c}' must be non-negative")
-    for k in ("lhs_diff_mcse", "rhs_diff_mcse"):
-        if spec.get(k) and any(v < 0 for v in _col(rows, spec[k])):
-            bad(f"{k} must be non-negative")
+        zero = [i for i, r in enumerate(rows) if _no_error(r, c, of)]
+        if zero and c not in spec.get("true_zeros", []):
+            bad(f"column '{c}' is 0 in {_listing(zero)}. Replicates that all gave the same value do not show how large the error "
+                "is: a rare large loss may be missing. List the column in true_zeros if the value there is computed, or an "
+                "identity holds in every replicate. Otherwise take more replicates; a share of 0 or 1 is judged by its "
+                "counts (exceedance)")
     if ex:
         for c in (ex["count"], ex["B"]):
             if any(not float(x).is_integer() for x in _col(rows, c)):
                 bad(f"column '{c}' must hold integers (no truncation is applied)")
+
+
+def _errors(spec):
+    """[(error column, the column with the value whose error it is, None on the log scale)] of all that the spec names."""
+    env = spec.get("envelope") or {}
+    out = [(env.get("lhs_mcse"), env.get("lhs")), (env.get("rhs_mcse"), env.get("rhs")), (env.get("diff_mcse"), env.get("lhs")),
+           (spec.get("lhs_diff_mcse"), env.get("lhs")), (spec.get("rhs_diff_mcse"), env.get("rhs"))]
+    for t in spec.get("terms", []):
+        out += [(t["measured_mcse"], t["measured"]), (t.get("analytic_mcse"), t["analytic"]), (t.get("log_ratio_mcse"), None)]
+    return [(c, of) for c, of in out if c]
+
+
+def _in_use(rows, spec):
+    """The rows, with 1 for the error of a log ratio that does not exist because the measured or the stated value is 0.
+    What stands there, 0 or nan, is not read."""
+    use = {}
+    for t in spec.get("terms", []):
+        if t.get("log_ratio_mcse"):
+            use.setdefault(t["log_ratio_mcse"], []).append((t["measured"], t["analytic"]))
+    return [{**r, **{c: 1.0 for c, of in use.items() if all(float(r[m]) <= 0 or float(r[a]) <= 0 for m, a in of)}} for r in rows]
+
+
+def _no_error(row, c, of):
+    """Is the error 0? Equal replicates have a standard deviation of 0 up to rounding."""
+    return float(row[c]) <= 1e-12 * (abs(float(row[of])) if of else 1.0)
+
+
+def _listing(cells):
+    """Some of the cells, for a message; the JSON report has all of them."""
+    return f"cell{'s' * (len(cells) > 1)} {', '.join(map(str, cells[:10]))}" + f" and {len(cells) - 10} more" * (len(cells) > 10)
 
 
 def run_rows(spec: dict, rows: list[dict]) -> dict:
@@ -1172,8 +1269,10 @@ def run_rows(spec: dict, rows: list[dict]) -> dict:
         raise SystemExit("spec error: no rows")
     validate(spec, rows)
     for p in spec.get("params", []):
-        if any(float(r[p]) <= 0 for r in rows):
-            raise SystemExit(f"spec error: path variable '{p}' must be positive")
+        if p not in spec.get("signed", []) and any(float(r[p]) <= 0 for r in rows):
+            raise SystemExit(f"spec error: path variable '{p}' must be positive; one that can be 0 or negative, such as a "
+                             "correlation, is listed in signed")
+    rows = [{**r, **{c: 0.0 for c, of in _errors(spec) if _no_error(r, c, of)}} for r in _in_use(rows, spec)]
     checks = []
     checks += check_envelope(rows, spec)
     checks += check_reconcile(rows, spec)
@@ -1184,7 +1283,9 @@ def run_rows(spec: dict, rows: list[dict]) -> dict:
     checks.append(check_match_level(checks, spec))
     counts = {s: sum(c["status"] == s for c in checks) for s in (PASS, FAIL, WARN, NOT_CHECKED, NA)}
     return {"script_version": SCRIPT_VERSION, "cells": len(rows), "counts": counts, "checks": checks,
-            "note": "Check results only; ledger states are assigned by the skill, never by this tool."}
+            "note": "Check results only; ledger states are assigned by the skill, never by this tool. Limits from estimated "
+                    "errors are approximate: the cells listed in run_again are run once more, with new seeds, before a FAIL "
+                    "counts as a contradiction."}
 
 
 def run(spec: dict, base: Path) -> dict:
@@ -1205,7 +1306,8 @@ def run(spec: dict, base: Path) -> dict:
 def to_markdown(rep: dict) -> str:
     lines = ["| check | status | detail |", "|---|---|---|"]
     for c in rep["checks"]:
-        lines.append(f"| {c['id']} | {c['status']} | {c['detail']} |")
+        again = c["numbers"].get("run_again")
+        lines.append(f"| {c['id']} | {c['status']} | {c['detail']}{'. Run again: ' + _listing(again) if again else ''} |")
     lines += ["", "Counts: " + ", ".join(f"{k}={v}" for k, v in rep["counts"].items()), rep["note"]]
     return "\n".join(lines)
 
@@ -1376,9 +1478,14 @@ def selftest() -> int:
         pass
     rows_zero = _synthetic("clean")
     rows_zero[2]["var_mcse"] = 0.0
-    st = {c["id"]: c for c in run_rows(_spec(), rows_zero)["checks"]}
-    if st["variance.fit"]["status"] != NOT_CHECKED or st["match_level"]["numbers"]["reached"] != "E":
-        failures.append("a measured value without Monte Carlo error must leave the fits unchecked")
+    st = {c["id"]: c for c in run_rows(_spec(true_zeros=["var_mcse"]), rows_zero)["checks"]}
+    if st["variance.fit"]["status"] != PASS or st["match_level"]["numbers"]["reached"] != "TL-candidate":
+        failures.append("a measured value without Monte Carlo error must take part in the fits")
+    try:
+        run_rows(_spec(), rows_zero)
+        failures.append("an error of 0 that nobody declares must be refused")
+    except SystemExit:
+        pass
     sp = _spec()
     for t in sp["terms"]:
         t.pop("analytic_exact")
